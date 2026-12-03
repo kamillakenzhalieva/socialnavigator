@@ -57,9 +57,12 @@ public class SecurityConfig {
                                 "/api/reviews/marker/**"
                         ).permitAll()
                         .requestMatchers("/api/map-points/{id}/increment-view").permitAll()
+                        // Кнопка на карте: переход в микросервис «Дайджест мероприятий» (порт 8087)
+                        .requestMatchers("/digest", "/digest/**").permitAll()
                         .requestMatchers("/api/upload/photo").authenticated()
-                        .requestMatchers("/cabinet").authenticated()
+                        .requestMatchers("/cabinet", "/cabinet/**").authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/verifications", "/api/admin/verifications/**").hasRole("ADMIN")
                         .requestMatchers("/api/chat/**").authenticated()
                         .anyRequest().authenticated()
                 )
@@ -76,15 +79,31 @@ public class SecurityConfig {
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout=true")
                         .invalidateHttpSession(true)
-                        .deleteCookies("JSESSIONID")
+                        .deleteCookies("SESSION")
                         .permitAll()
                 )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, ex) -> {
-                            if (request.getRequestURI().startsWith("/api/")) {
+                            if (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/admin/verifications")) {
+                                response.setStatus(401);
+                                response.setContentType("application/json;charset=UTF-8");
+                                response.getWriter().write("{\"code\":\"UNAUTHORIZED\",\"message\":\"Требуется вход администратора\"}");
+                            } else if (request.getRequestURI().startsWith("/api/")) {
                                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
                             } else {
                                 response.sendRedirect("/login");
+                            }
+                        })
+                        .accessDeniedHandler((request, response, ex) -> {
+                            if (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/admin/verifications")) {
+                                boolean csrfFailure = ex instanceof org.springframework.security.web.csrf.CsrfException;
+                                response.setStatus(403);
+                                response.setContentType("application/json;charset=UTF-8");
+                                response.getWriter().write(csrfFailure
+                                        ? "{\"code\":\"CSRF_INVALID\",\"message\":\"Получите новый CSRF-токен\"}"
+                                        : "{\"code\":\"FORBIDDEN\",\"message\":\"Требуется роль ADMIN\"}");
+                            } else {
+                                new org.springframework.security.web.access.AccessDeniedHandlerImpl().handle(request, response, ex);
                             }
                         })
                 )

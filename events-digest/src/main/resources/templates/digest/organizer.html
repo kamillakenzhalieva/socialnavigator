@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{digest/fragments :: head('Мои мероприятия — Дайджест')}"></head>
+<body class="dg-body" th:classappend="${embed} ? 'dg-body--embed' : ''">
+<header th:if="${!embed}" th:replace="~{digest/fragments :: header('organizer')}"></header>
+
+<main class="dg-container" th:style="${embed} ? 'padding-top:12px' : ''">
+    <div class="dg-org-head">
+        <div>
+            <span class="dg-eyebrow"><i class="fas fa-calendar-check"></i> Кабинет организатора</span>
+            <h1>Мои мероприятия</h1>
+            <span class="dg-muted">Создание событий, продажи и отметка прихода участников</span>
+        </div>
+        <button type="button" class="dg-btn dg-btn--primary" id="toggle-create" th:if="${isProvider}">
+            <i class="fas fa-plus"></i> Создать мероприятие</button>
+    </div>
+
+    <div class="dg-notice dg-notice--warn" th:if="${!isProvider}">
+        <strong>Нужна верификация.</strong> Создавать мероприятия может только верифицированный
+        поставщик услуг. Заполните профиль и дождитесь проверки.
+    </div>
+
+    <section class="dg-panel dg-hidden" id="create-panel" th:if="${isProvider}">
+        <div class="dg-section-head"><h2>Новое мероприятие</h2></div>
+        <form id="event-form">
+            <div class="dg-form-group">
+                <label for="f-title">Название *</label>
+                <input class="dg-input" type="text" id="f-title" name="title" required maxlength="255"/>
+            </div>
+            <div class="dg-form-group">
+                <label for="f-description">Описание</label>
+                <textarea class="dg-input dg-textarea" id="f-description" name="description" maxlength="4000"></textarea>
+            </div>
+            <div class="dg-form-grid">
+                <div class="dg-form-group">
+                    <label for="f-category">Категория *</label>
+                    <select class="dg-select" id="f-category" name="category" required>
+                        <option th:each="c : ${categories}" th:value="${c.name}" th:text="${c.label}"></option>
+                    </select>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-startsAt">Начало *</label>
+                    <input class="dg-input" type="datetime-local" id="f-startsAt" name="startsAt" required/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-endsAt">Окончание</label>
+                    <input class="dg-input" type="datetime-local" id="f-endsAt" name="endsAt"/>
+                </div>
+            </div>
+
+            <div class="dg-form-section"><h3>Площадка и адрес</h3>
+            <div class="dg-form-grid">
+                <div class="dg-form-group">
+                    <label for="f-markerId">Точка на карте</label>
+                    <select class="dg-select" id="f-markerId" name="markerId">
+                        <option value="">— без точки, укажу адрес вручную —</option>
+                        <option th:if="${ownerMarker != null}" th:value="${ownerMarker.id}"
+                                th:text="${'★ ' + ownerMarker.name}">Своя точка</option>
+                        <option th:each="m : ${markers}" th:value="${m.id}"
+                                th:text="${m.name + (m.address != null ? ' — ' + m.address : '')}">Точка</option>
+                    </select>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-venueName">Название площадки</label>
+                    <input class="dg-input" type="text" id="f-venueName" name="venueName" maxlength="255"/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-venueAddress">Адрес</label>
+                    <input class="dg-input" type="text" id="f-venueAddress" name="venueAddress" maxlength="255"/>
+                </div>
+            </div>
+
+            </div>
+            <div class="dg-form-section"><h3>Билеты и продажи</h3>
+            <div class="dg-form-grid">
+                <div class="dg-form-group">
+                    <label for="f-ticketName">Название билета</label>
+                    <input class="dg-input" type="text" id="f-ticketName" name="ticketName" value="Входной билет"/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-price">Цена, ₽ (0 — бесплатно) *</label>
+                    <input class="dg-input" type="number" id="f-price" name="price" min="0" step="0.01" value="0" required/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-capacity">Количество мест *</label>
+                    <input class="dg-input" type="number" id="f-capacity" name="capacity" min="1" value="50" required/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-maxPerOrder">Билетов на заказ *</label>
+                    <input class="dg-input" type="number" id="f-maxPerOrder" name="maxPerOrder" min="1" value="5" required/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-saleStart">Продажи с</label>
+                    <input class="dg-input" type="datetime-local" id="f-saleStart" name="saleStart"/>
+                </div>
+                <div class="dg-form-group">
+                    <label for="f-saleEnd">Продажи по</label>
+                    <input class="dg-input" type="datetime-local" id="f-saleEnd" name="saleEnd"/>
+                </div>
+            </div>
+
+            </div>
+            <div class="dg-flex dg-mt">
+                <button type="submit" class="dg-btn dg-btn--primary">
+                    <i class="fas fa-save"></i> Сохранить мероприятие</button>
+                <button type="button" class="dg-btn dg-btn--outline" id="cancel-create">Отмена</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="dg-mt" th:if="${isProvider}">
+        <div class="dg-section-head">
+            <h2>Список мероприятий</h2>
+            <span th:text="${events != null ? events.size() : 0} + ' шт.'">0 шт.</span>
+        </div>
+
+        <div class="dg-empty" th:if="${events == null or events.isEmpty()}">
+            <i class="fas fa-calendar-plus"></i>
+            <strong>Мероприятий пока нет</strong>
+            Создайте первое событие кнопкой «Создать мероприятие».
+        </div>
+
+        <article class="dg-org-event" th:each="e : ${events}">
+            <div class="dg-org-event__head">
+                <h3 th:text="${e.title}">Название</h3>
+                <span class="dg-badge" th:classappend="${e.statusCssClass}" th:text="${e.statusLabel}">Статус</span>
+                <span class="dg-badge"
+                      th:style="'background:' + ${e.categoryColor} + '1A;color:' + ${e.categoryColor}"
+                      th:text="${e.categoryLabel}">Категория</span>
+                <span class="dg-muted"><i class="fas fa-clock"></i> <span th:text="${@fmt.dateTime(e.startsAt)}"></span></span>
+                <div class="dg-org-event__actions">
+                    <button type="button" class="dg-btn dg-btn--ghost dg-btn--sm" data-action="publish"
+                            th:if="${e.status == 'DRAFT' or e.status == 'CANCELLED'}"
+                            th:attr="data-id=${e.id}">
+                        <i class="fas fa-bullhorn"></i> Опубликовать</button>
+                    <button type="button" class="dg-btn dg-btn--danger dg-btn--sm" data-action="cancel"
+                            th:if="${e.status == 'PUBLISHED'}" th:attr="data-id=${e.id}">
+                        <i class="fas fa-ban"></i> Отменить</button>
+                    <button type="button" class="dg-btn dg-btn--outline dg-btn--sm" data-action="participants"
+                            th:attr="data-id=${e.id}">
+                        <i class="fas fa-users"></i> Участники</button>
+                    <a class="dg-btn dg-btn--ghost dg-btn--sm" href="#dg-checkin">
+                        <i class="fas fa-user-check"></i> Отметить приход</a>
+                    <a class="dg-btn dg-btn--outline dg-btn--sm" th:href="@{'/digest/events/' + ${e.id}}">
+                        <i class="fas fa-up-right-from-square"></i> Открыть</a>
+                </div>
+            </div>
+
+            <div class="dg-stat-grid">
+                <div class="dg-stat">
+                    <div class="dg-stat__label">Продано / вместимость</div>
+                    <div class="dg-stat__value" th:text="${e.sold} + ' / ' + ${e.capacity}">0 / 0</div>
+                </div>
+                <div class="dg-stat">
+                    <div class="dg-stat__label">Осталось мест</div>
+                    <div class="dg-stat__value" th:text="${e.remaining}">0</div>
+                </div>
+                <div class="dg-stat">
+                    <div class="dg-stat__label">Отмечено приход</div>
+                    <div class="dg-stat__value" th:text="${e.ticketsCheckedIn}">0</div>
+                </div>
+                <div class="dg-stat">
+                    <div class="dg-stat__label">Выручка</div>
+                    <div class="dg-stat__value" th:text="${@fmt.money(e.revenue)}">0 ₽</div>
+                </div>
+                <div class="dg-stat">
+                    <div class="dg-stat__label">Комиссия сайта (3%)</div>
+                    <div class="dg-stat__value" th:text="${@fmt.money(e.commission)}">0 ₽</div>
+                </div>
+                <div class="dg-stat dg-stat--accent">
+                    <div class="dg-stat__label">К выплате организатору</div>
+                    <div class="dg-stat__value" th:text="${@fmt.money(e.organizerAmount)}">0 ₽</div>
+                </div>
+            </div>
+
+            <div class="js-participants dg-mt dg-hidden" th:attr="data-id=${e.id}"></div>
+        </article>
+    </section>
+
+    <section class="dg-mt" id="dg-checkin" th:if="${isProvider}">
+        <div class="dg-panel">
+            <div class="dg-section-head"><h2>Отметить приход</h2></div>
+            <p class="dg-muted">Введите код билета (вида EVT-XXXX-XXXX-XXXX) — например, после сканирования QR.</p>
+            <div class="dg-checkin-row">
+                <input class="dg-input" id="checkin-code" placeholder="EVT-XXXX-XXXX-XXXX" aria-label="Код билета"/>
+                <button type="button" class="dg-btn dg-btn--primary" id="checkin-btn">
+                    <i class="fas fa-check"></i> Отметить приход</button>
+            </div>
+            <div id="checkin-result" class="dg-mt"></div>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{digest/fragments :: toasts}"></div>
+<script th:src="@{/digest/js/digest.js}"></script>
+</body>
+</html>

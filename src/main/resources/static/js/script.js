@@ -310,6 +310,23 @@ document.addEventListener('DOMContentLoaded', function () {
         infoPanelDiagnosis.textContent = categoryMap[markerData.diagnosis] || '(нет данных)';
         infoPanelAge.textContent = markerData.age || '(нет данных)';
 
+        let landingLink = document.getElementById('info-panel-landing-link');
+        if (!landingLink) {
+            landingLink = document.createElement('a');
+            landingLink.id = 'info-panel-landing-link';
+            landingLink.textContent = 'Подробнее об организации ↗';
+            landingLink.className = 'btn';
+            landingLink.target = '_blank';
+            landingLink.rel = 'noopener noreferrer';
+            infoPanelAddress.parentElement.appendChild(landingLink);
+        }
+        const path = markerData.landingUrl;
+        landingLink.hidden = !(typeof path === 'string' && /^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path));
+        if (!landingLink.hidden) {
+            const origin = window.location.port === '8086' ? window.location.protocol + '//' + window.location.hostname + ':8088' : window.location.origin;
+            landingLink.href = origin + path;
+        }
+
         // Обновляем счётчик просмотров на клиенте
         const viewCount = markerData.views !== undefined ? markerData.views : 0;
         document.getElementById('info-panel-views').textContent = viewCount;

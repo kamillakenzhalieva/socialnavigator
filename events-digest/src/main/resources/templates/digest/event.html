@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{digest/fragments :: head('Событие — Дайджест мероприятий')}"></head>
+<body class="dg-body">
+<header th:replace="~{digest/fragments :: header('catalog')}"></header>
+
+<main class="dg-container">
+    <div class="dg-flex dg-back-link">
+        <a class="dg-btn dg-btn--outline dg-btn--sm" th:href="@{/digest}">
+            <i class="fas fa-arrow-left"></i> К афише</a>
+    </div>
+
+    <div class="dg-detail">
+        <div>
+            <div class="dg-panel">
+                <div class="dg-detail__cover">
+                    <img th:if="${event.card.coverUrl != null and !event.card.coverUrl.isEmpty()}"
+                         th:src="${event.card.coverUrl}" alt=""/>
+                    <i th:unless="${event.card.coverUrl != null and !event.card.coverUrl.isEmpty()}"
+                       class="fas fa-calendar-day"></i>
+                </div>
+                <span class="dg-badge"
+                      th:style="'background:' + ${event.card.categoryColor} + '1A;color:' + ${event.card.categoryColor}"
+                      th:text="${event.card.categoryLabel}">Категория</span>
+                <h1 th:text="${event.card.title}">Название события</h1>
+                <div class="dg-detail__meta">
+                    <span><i class="fas fa-clock"></i> <span th:text="${@fmt.dateTime(event.card.startsAt)}">дата</span></span>
+                    <span th:if="${event.endsAt != null}"><i class="fas fa-hourglass-end"></i>
+                        до <span th:text="${@fmt.time(event.endsAt)}">время</span></span>
+                    <span><i class="fas fa-location-dot"></i>
+                        <span th:text="${event.card.venueName ?: 'Место уточняется'}">площадка</span></span>
+                    <span th:if="${event.card.venueAddress != null}"><i class="fas fa-map"></i>
+                        <span th:text="${event.card.venueAddress}">адрес</span></span>
+                    <span><i class="fas fa-user-tie"></i>
+                        <span th:text="${event.card.organizerName ?: 'Организатор'}">организатор</span></span>
+                </div>
+                <h2 class="dg-detail__subtitle">О событии</h2>
+                <div class="dg-desc" th:text="${event.description ?: 'Описание пока не добавлено.'}">Описание</div>
+                <div class="dg-flex dg-mt">
+                    <span class="dg-badge dg-badge--muted">
+                        <i class="fas fa-chair"></i>
+                        <span th:text="'Всего мест: ' + ${event.card.capacity}">Всего мест</span></span>
+                    <span class="dg-badge dg-badge--info" th:if="${event.card.remaining > 0}">
+                        <i class="fas fa-ticket"></i>
+                        <span th:text="'Свободно: ' + ${event.card.remaining}">Свободно</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="dg-panel dg-buy-panel" id="buy-panel">
+                <div class="dg-section-head"><h2>Выберите билет</h2></div>
+                <p class="dg-muted dg-buy-intro">Стоимость и доступность каждого типа билета.</p>
+
+                <div th:if="${event.ticketTypes.isEmpty()}" class="dg-notice dg-notice--warn">
+                    Билеты ещё не открыты в продажу.
+                </div>
+
+                <div class="dg-ticket-type" th:each="tt : ${event.ticketTypes}"
+                     th:data-id="${tt.id}"
+                     th:data-price="${tt.price}"
+                     th:data-free="${tt.free}"
+                     th:data-remaining="${tt.remaining}"
+                     th:data-max="${tt.maxPerOrder}"
+                     th:data-open="${tt.saleOpen}"
+                     th:classappend="${(tt.remaining <= 0 or !tt.saleOpen)} ? 'is-disabled'"
+                     th:style="${(tt.remaining <= 0 or !tt.saleOpen)} ? 'opacity:.55;cursor:not-allowed' : ''">
+                    <div class="dg-ticket-type__row">
+                        <strong th:text="${tt.name}">Тип билета</strong>
+                        <span class="dg-price dg-price--free" th:if="${tt.free}">Бесплатно</span>
+                        <span class="dg-price" th:unless="${tt.free}" th:text="${@fmt.money(tt.price)}">500 ₽</span>
+                    </div>
+                    <div class="dg-muted">
+                        <span th:if="${tt.saleOpen}">Свободно: <span th:text="${tt.remaining}">10</span></span>
+                        <span th:unless="${tt.saleOpen}">Продажи закрыты</span>
+                        <span th:if="${tt.remaining <= 0}"> &middot; Мест нет</span>
+                    </div>
+                </div>
+
+                <div class="dg-form-group dg-mt" th:if="${!event.ticketTypes.isEmpty()}">
+                    <label for="qty">Количество билетов</label>
+                    <input class="dg-input" type="number" id="qty" min="1" value="1"/>
+                </div>
+
+                <div class="dg-calc" id="calc" th:if="${!event.ticketTypes.isEmpty()}">
+                    <div class="dg-calc__row">
+                        <span>Цена за билет</span>
+                        <span id="calc-unit">—</span>
+                    </div>
+                    <div class="dg-calc__row dg-calc__row--soft">
+                        <span>Количество</span>
+                        <span id="calc-qty">1</span>
+                    </div>
+                    <div class="dg-calc__row dg-calc__row--total">
+                        <span>Итого</span>
+                        <span id="calc-total">—</span>
+                    </div>
+                </div>
+
+                <div class="dg-hint" th:if="${commissionPercent != null and !event.ticketTypes.isEmpty()}">
+                    Сервисный сбор <span th:text="${commissionPercent} + '%'">3%</span>
+                    удерживается сервисом с организатора и учтён в цене.
+                </div>
+
+                <button class="dg-btn dg-btn--primary dg-mt dg-btn--full" id="buy-btn"
+                        th:if="${currentUser != null and !event.ticketTypes.isEmpty()}"
+                        th:attr="data-event-id=${event.card.id}">
+                    <i class="fas fa-ticket"></i> Оформить билет
+                </button>
+
+                <div class="dg-mt" th:if="${currentUser == null}">
+                    <a class="dg-btn dg-btn--primary dg-btn--full" th:href="@{/digest/login-required}">
+                        <i class="fas fa-right-to-bracket"></i> Войти, чтобы купить</a>
+                </div>
+
+                <div id="pay-section" class="dg-hidden dg-mt">
+                    <div class="dg-notice dg-notice--info">
+                        <strong>Демо-оплата.</strong> Реальный платёжный шлюз подключим позже —
+                        сейчас заказ подтверждается учебной оплатой.
+                    </div>
+                    <div class="dg-calc">
+                        <div class="dg-calc__row dg-calc__row--total">
+                            <span>К оплате</span>
+                            <span id="pay-total">—</span>
+                        </div>
+                    </div>
+                    <button class="dg-btn dg-btn--primary dg-btn--full" id="pay-btn">
+                        <i class="fas fa-credit-card"></i> Оплатить (демо)</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{digest/fragments :: toasts}"></div>
+<script th:src="@{/digest/js/digest.js}"></script>
+</body>
+</html>

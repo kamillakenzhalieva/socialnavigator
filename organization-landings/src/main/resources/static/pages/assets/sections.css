@@ -1,0 +1,49 @@
+* { box-sizing: border-box }
+body { margin: 0; background: color-mix(in srgb,var(--theme) 5%,white); color:#172338; font: 16px/1.6 Inter,"Segoe UI",sans-serif; overflow-wrap:anywhere }
+main { max-width:1200px; margin:auto; padding:clamp(10px,2vw,28px); display:grid; gap:14px }
+section { position:relative; isolation:isolate; overflow:hidden; padding:var(--space) clamp(20px,5vw,76px); border-radius:var(--radius); background:white; container-type:inline-size }
+section > :not(.backdrop) { position:relative }
+.pad-normal { --space:46px } .pad-compact { --space:22px } .pad-spacious { --space:82px }
+.bg-tint { background:color-mix(in srgb,var(--theme) 10%,white) }
+.bg-dark,.bg-image,.bg-gradient { background:#172132; color:white }
+.bg-gradient { background:linear-gradient(125deg,color-mix(in srgb,var(--theme) 62%,#122039),color-mix(in srgb,var(--accent) 62%,#172132)) }
+.backdrop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.30; z-index:-1 }
+h1,h2,h3,p,blockquote,figure { margin:0 }
+h1,h2,h3 { line-height:1.12; letter-spacing:-.045em; text-wrap:balance }
+h1 { font-size:clamp(34px,6.8cqw,82px) } h2 { font-size:clamp(25px,4.7cqw,52px) } h3 { font-size:1.22rem }
+.copy > * + *,article > * + * { margin-top:.7em } p,blockquote,aside { white-space:pre-line }
+.copy > p { max-width:68ch }
+.hero.variant-1,.cta.variant-1 { text-align:center } .hero.variant-1 p,.cta.variant-1 p { margin-inline:auto }
+.hero.variant-3 h1 { font-size:clamp(26px,4cqw,46px) }
+.hero.variant-3.pad-normal { --space:26px }
+.hero.variant-2,.about.variant-2,.about.variant-3,.contacts.variant-1 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:center }
+.about.variant-2 .copy { display:contents } .about.variant-2 .copy h2,.about.variant-2 .cards { grid-column:1/-1 }
+.about.variant-3 .feature { grid-row:1; grid-column:1 } .about.variant-3 .cards { grid-column:1/-1 }
+.feature { width:100%; max-height:430px; object-fit:cover; border-radius:var(--radius) }
+.logo { width:72px;height:72px;object-fit:contain;background:white;padding:6px;border-radius:var(--radius) }
+.cards { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin-top:24px }
+article,details,aside { background:color-mix(in srgb,var(--theme) 5%,white); color:#172338; border:1px solid #142b4215; border-radius:var(--radius);padding:20px }
+.photo { width:100%;height:160px;object-fit:cover;border-radius:min(var(--radius),14px) }
+small { display:inline-block;border-radius:99px;background:color-mix(in srgb,var(--theme) 11%,white);color:#24344a;padding:3px 11px;font-size:.81rem;font-weight:650;margin-right:5px }
+a { display:inline-block;color:white;background:color-mix(in srgb,var(--accent) 65%,#142438);padding:8px 17px;border-radius:var(--radius);text-decoration:none;font-weight:650;margin-right:8px }
+a:hover { text-decoration:underline }
+.methods.variant-2 .cards,.services.variant-2 .cards,.team.variant-2 .cards,.faq.variant-1 .cards,.accessibility.variant-2 .cards { grid-template-columns:1fr;gap:6px }
+:is(.methods,.services,.team).variant-2 article { display:flow-root;padding:14px 18px }
+:is(.services,.team).variant-2 .photo { float:left;width:64px;height:64px;margin-right:16px }
+.accessibility.variant-1 h3::before { content:"◇ ";color:var(--accent) }
+.accessibility.variant-2 article { background:transparent;color:inherit;border:0;border-bottom:1px solid #8698aa55;border-radius:0 }
+summary { cursor:pointer;font-weight:700 } details[open] p { padding-top:12px }
+blockquote { border-inline-start:4px solid var(--accent);padding-inline-start:20px;font-size:clamp(20px,3cqw,36px);line-height:1.4 }
+.gallery.variant-2 .cards { display:flex;flex-wrap:wrap;align-items:center }
+.gallery figure { display:none;width:100%;order:-1 }
+.gallery input { position:absolute;opacity:0;width:1px;height:1px }
+.gallery input:checked + figure { display:block }
+.gallery label { cursor:pointer;border:3px solid transparent;border-radius:9px;overflow:hidden }
+.gallery input:checked + figure + label,.gallery input:focus-visible + figure + label { border-color:var(--accent) }
+.focus-photo { width:100%;height:clamp(180px,46cqw,480px);object-fit:contain;background:#1823300c }
+.thumb { display:block;width:70px;height:50px;object-fit:cover }
+@media(max-width:600px) {
+  .hero.variant-2,.about.variant-2,.about.variant-3,.contacts.variant-1 { grid-template-columns:1fr }
+  .about.variant-2 .copy { display:block }
+  .pad-spacious { --space:52px }
+}

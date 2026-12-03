@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль на верификацию</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body class="cab-page">
+<div class="cab-container">
+
+    <header class="cab-head">
+        <div class="cab-crumbs"><a th:href="@{/admin/verification}">Верификация</a> / Профиль</div>
+        <div class="cab-head-row">
+            <div>
+                <h1 class="cab-title" th:text="${profile.displayName ?: 'Профиль на верификацию'}">Профиль</h1>
+                <p class="cab-subtitle">Заявка на верификацию профиля</p>
+            </div>
+            <div class="cab-status">
+                <span th:if="${profile.verificationStatus.name() == 'PENDING'}"
+                      class="status-badge status-badge--pending"><i class="fas fa-clock"></i> На проверке</span>
+                <span th:if="${profile.verificationStatus.name() == 'VERIFIED'}"
+                      class="status-badge status-badge--verified"><i class="fas fa-check"></i> Верифицирован</span>
+                <span th:if="${profile.verificationStatus.name() == 'REJECTED'}"
+                      class="status-badge status-badge--rejected"><i class="fas fa-times"></i> Отклонено</span>
+            </div>
+        </div>
+    </header>
+
+    <div th:if="${errorMessage}" class="cab-alert cab-alert--error">
+        <i class="fas fa-exclamation-circle"></i><span th:text="${errorMessage}"></span></div>
+
+    <div class="cab-nav">
+        <a th:href="@{/admin/verification}">К списку заявок</a>
+    </div>
+
+    <section class="cab-card">
+        <h2>Тип:
+            <span th:text="${profile.type.name() == 'ORGANIZATION' ? 'Организация' : 'Частный специалист'}">—</span>
+        </h2>
+        <dl class="cab-dl">
+            <dt>Название / ФИО</dt>
+            <dd th:text="${profile.displayName ?: '—'}">—</dd>
+            <dt>Email аккаунта</dt>
+            <dd th:text="${profile.user.email}">—</dd>
+            <dt>Контактный телефон</dt>
+            <dd th:text="${profile.contactPhone ?: '—'}">—</dd>
+            <dt>Контактный email</dt>
+            <dd th:text="${profile.contactEmail ?: '—'}">—</dd>
+            <dt>Сайт</dt>
+            <dd th:text="${profile.website ?: '—'}">—</dd>
+            <dt>Описание</dt>
+            <dd th:text="${profile.description ?: '—'}">—</dd>
+        </dl>
+
+        <div>
+            <h3 class="cab-subheading">Реквизиты и адрес</h3>
+            <dl class="cab-dl">
+                <dt>Полное / юридическое название</dt>
+                <dd th:text="${profile.legalName ?: '—'}">—</dd>
+                <dt>ИНН</dt>
+                <dd th:text="${profile.inn ?: '—'}">—</dd>
+                <dt>ОГРН</dt>
+                <dd th:text="${profile.ogrn ?: '—'}">—</dd>
+                <dt>Адрес</dt>
+                <dd th:text="${profile.legalAddress ?: '—'}">—</dd>
+                <dt>Контактное лицо</dt>
+                <dd th:text="${profile.contactPerson ?: '—'}">—</dd>
+            </dl>
+
+            <h3 class="cab-subheading">Деятельность</h3>
+            <dl class="cab-dl">
+                <dt>ФИО специалиста / представителя</dt>
+                <dd th:text="${profile.fullName ?: '—'}">—</dd>
+                <dt>Профессия</dt>
+                <dd th:text="${profile.profession ?: '—'}">—</dd>
+                <dt>Специализация</dt>
+                <dd th:text="${profile.specialization ?: '—'}">—</dd>
+                <dt>Опыт, лет</dt>
+                <dd th:text="${profile.experienceYears != null ? profile.experienceYears : '—'}">—</dd>
+                <dt>Образование</dt>
+                <dd th:text="${profile.education ?: '—'}">—</dd>
+            </dl>
+
+            <h3 class="cab-subheading">Точка на карте</h3>
+            <div th:if="${profile.marker != null}">
+                <dl class="cab-dl">
+                    <dt>Название точки</dt>
+                    <dd th:text="${profile.marker.name ?: '—'}">—</dd>
+                    <dt>Координаты</dt>
+                    <dd>
+                        <span th:text="${profile.marker.latitude}">0</span>,
+                        <span th:text="${profile.marker.longitude}">0</span>
+                    </dd>
+                    <dt>Адрес</dt>
+                    <dd th:text="${profile.marker.address ?: '—'}">—</dd>
+                </dl>
+            </div>
+            <div th:if="${profile.marker == null}" class="cab-help">Точка на карте не указана.</div>
+        </div>
+    </section>
+
+    <section class="cab-card">
+        <h2>Документы</h2>
+        <div th:if="${#lists.isEmpty(documents)}" class="cab-help">Документы не загружены.</div>
+        <ul class="doc-list" th:unless="${#lists.isEmpty(documents)}">
+            <li class="doc-item" th:each="doc : ${documents}">
+                <div class="doc-item__info">
+                    <strong th:text="${doc.title ?: doc.originalFilename}">Файл</strong>
+                    <span class="doc-item__meta" th:text="${doc.docType}">DIPLOMA</span>
+                </div>
+                <a class="cab-btn cab-btn--secondary"
+                   th:href="@{'/admin/verification/documents/' + ${doc.id} + '/file'}">Скачать</a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="cab-card">
+        <h2>Решение по заявке</h2>
+        <form th:action="@{'/admin/verification/' + ${profile.id} + '/approve'}" method="post"
+              class="cab-inline-form">
+            <button type="submit" class="cab-btn cab-btn--primary">Верифицировать</button>
+        </form>
+        <form th:action="@{'/admin/verification/' + ${profile.id} + '/reject'}" method="post">
+            <div class="cab-form-group">
+                <label class="cab-label" for="reason">Причина отклонения</label>
+                <textarea class="cab-textarea" id="reason" name="reason" rows="3"
+                          placeholder="Укажите, что нужно исправить"></textarea>
+            </div>
+            <button type="submit" class="cab-btn cab-btn--danger">Отклонить</button>
+        </form>
+    </section>
+</div>
+</body>
+</html>

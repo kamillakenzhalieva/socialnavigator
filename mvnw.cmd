@@ -32,6 +32,8 @@
 @SET __MVNW_ERROR__=
 @SET __MVNW_PSMODULEP_SAVE=%PSModulePath%
 @SET PSModulePath=
+@IF EXIST "%~dp0.jdk\jdk-25.0.2\bin\java.exe" @SET "JAVA_HOME=%~dp0.jdk\jdk-25.0.2"
+@IF EXIST "%~dp0.jdk\jdk-25.0.2\bin\java.exe" @SET "PATH=%~dp0.jdk\jdk-25.0.2\bin;%PATH%"
 @FOR /F "usebackq tokens=1* delims==" %%A IN (`powershell -noprofile "& {$scriptDir='%~dp0'; $script='%__MVNW_ARG0_NAME__%'; icm -ScriptBlock ([Scriptblock]::Create((Get-Content -Raw '%~f0'))) -NoNewScope}"`) DO @(
   IF "%%A"=="MVN_CMD" (set __MVNW_CMD__=%%B) ELSE IF "%%B"=="" (echo %%A) ELSE (echo %%A=%%B)
 )
@@ -46,6 +48,15 @@
 : end batch / begin powershell #>
 
 $ErrorActionPreference = "Stop"
+
+# Keep this project on the JDK version declared in pom.xml. The repository
+# includes the required JDK so Maven does not silently pick an older system JDK.
+$bundledJava = Join-Path $scriptDir ".jdk\jdk-25.0.2"
+if (Test-Path (Join-Path $bundledJava "bin\java.exe")) {
+  $env:JAVA_HOME = $bundledJava
+  $env:Path = "$(Join-Path $bundledJava 'bin');$env:Path"
+}
+
 if ($env:MVNW_VERBOSE -eq "true") {
   $VerbosePreference = "Continue"
 }

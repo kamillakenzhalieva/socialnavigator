@@ -44,6 +44,16 @@ public class Marker {
 
     private int views = 0;
 
+    // Публикуется ли маркер на карте. Созданные админом маркеры по умолчанию опубликованы.
+    // Значение по умолчанию задано для существующих строк при ddl-auto=update.
+    @Column(name = "published", nullable = false, columnDefinition = "boolean default true")
+    private boolean published = true;
+
+    // Создана ли точка поставщиком услуг (true) или администратором как свободная (false).
+    // Нужно, чтобы при отклонении заявки свободная точка админа возвращалась на карту.
+    @Column(name = "created_by_provider", nullable = false, columnDefinition = "boolean default false")
+    private boolean createdByProvider = false;
+
     // Геттеры и сеттеры
     public Long getId() {return id;}
     public void setId(Long id) {this.id = id;}
@@ -67,6 +77,10 @@ public class Marker {
     public void setPhone(String phone) { this.phone = phone; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
+    public boolean isCreatedByProvider() { return createdByProvider; }
+    public void setCreatedByProvider(boolean createdByProvider) { this.createdByProvider = createdByProvider; }
 
     // Конструкторы
     public Marker() {}

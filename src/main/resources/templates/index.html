@@ -81,6 +81,11 @@
 
     <div id="main-content">
         <button id="toggle-sidebar">☰</button>
+        <!-- Переход в микросервис «Дайджест мероприятий» (на карте, рядом с меню) -->
+        <a th:href="@{/digest}" class="digest-cta" title="Афиша событий и билеты">
+            <i class="fas fa-calendar-star"></i>
+            <span>Дайджест мероприятий</span>
+        </a>
         <button id="auth-action-button" class="auth-button">👤</button>
 
 
@@ -219,6 +224,49 @@
             color: #bbb;
             text-decoration: none;
             cursor: pointer;
+        }
+
+        /* Кнопка-переход в «Дайджест мероприятий» — плавающая, на карте рядом с меню */
+        .digest-cta {
+            position: absolute;
+            top: 15px;
+            left: 72px;
+            z-index: 1001;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 41px;
+            box-sizing: border-box;
+            padding: 0 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(120deg, #4F46E5 0%, #7C6CFF 55%, #9F7BFF 100%);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, .30);
+            transition: transform .16s ease, box-shadow .18s ease;
+        }
+
+        .digest-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(79, 70, 229, .38);
+        }
+
+        .digest-cta i {
+            font-size: 15px;
+        }
+
+        @media (max-width: 620px) {
+            .digest-cta {
+                padding: 0 12px;
+            }
+
+            .digest-cta span {
+                display: none;
+            }
         }
     </style>
     <script>

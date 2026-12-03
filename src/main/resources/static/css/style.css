@@ -920,3 +920,639 @@ body:has(#sidebar.active) .info-panel.active {
 @keyframes fadeOut {
     to { opacity: 0; transform: translateX(100%); }
 }
+
+/* ============================================================
+   Личный кабинет (cab-*) — современный карточный стиль
+   Общий блок для cabinet.html, cabinet-provider.html,
+   admin-verification*.html. Карту, сайдбар карты и обычных
+   пользователей не затрагивает (все правила с префиксом cab-).
+   ============================================================ */
+
+.cab-page {
+    background-color: #eef2f8;
+    color: #1b2a4a;
+    font-family: 'Inter', sans-serif;
+    padding: 28px 20px 48px;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.cab-wrap,
+.cab-container {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.cab-container--wide {
+    max-width: 1200px;
+}
+
+/* --- Шапка кабинета --- */
+.cab-head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cab-crumbs {
+    font-size: 13px;
+    color: #8a94a6;
+}
+
+.cab-crumbs a {
+    color: #8a94a6;
+    text-decoration: none;
+}
+
+.cab-crumbs a:hover {
+    color: #2f6feb;
+}
+
+.cab-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cab-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    color: #16233d;
+    letter-spacing: -0.4px;
+}
+
+.cab-subtitle {
+    margin: 4px 0 0;
+    color: #7b879b;
+    font-size: 14px;
+}
+
+.cab-status {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* --- Табы --- */
+.cab-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cab-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border: none;
+    background: #ffffff;
+    color: #5b6b85;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(29, 56, 108, .04);
+    transition: color .15s, background-color .15s, box-shadow .15s;
+}
+
+.cab-tab i {
+    font-size: 14px;
+}
+
+.cab-tab:hover {
+    color: #2f6feb;
+}
+
+.cab-tab.is-active {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .28);
+}
+
+.cab-panel {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.cab-panel.is-active {
+    display: flex;
+}
+
+/* --- Карточки --- */
+.cab-card {
+    background: #ffffff;
+    border: 1px solid #eaeef6;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(29, 56, 108, .06);
+    padding: 24px 26px;
+}
+
+.cab-section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 20px;
+}
+
+.cab-section-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #60a5fa, #2563eb);
+    flex: none;
+}
+
+.cab-section-icon.is-red { background: linear-gradient(135deg, #fb7185, #e11d48); }
+.cab-section-icon.is-green { background: linear-gradient(135deg, #4ade80, #16a34a); }
+.cab-section-icon.is-amber { background: linear-gradient(135deg, #fbbf24, #d97706); }
+.cab-section-icon.is-violet { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+
+.cab-card h2,
+.cab-card-title,
+.cab-section-head h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    color: #16233d;
+}
+
+/* --- Резюме профиля --- */
+.cab-summary {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.cab-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #60a5fa, #2563eb);
+    flex: none;
+}
+
+.cab-summary-name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #16233d;
+}
+
+.cab-summary-type {
+    margin: 3px 0 0;
+    color: #7b879b;
+    font-size: 14px;
+}
+
+.cab-summary-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.cab-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.cab-kv {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+    color: #3d4a63;
+}
+
+.cab-kv i {
+    color: #93a3bd;
+    width: 16px;
+    text-align: center;
+}
+
+/* --- Формы --- */
+.cab-form-group {
+    margin-bottom: 18px;
+}
+
+.cab-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4a5878;
+}
+
+.cab-input,
+.cab-textarea,
+.cab-select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f4;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #1b2a4a;
+    box-sizing: border-box;
+    background-color: #f7f9fd;
+    transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+
+.cab-input:focus,
+.cab-textarea:focus,
+.cab-select:focus {
+    border-color: #7aa5f5;
+    background-color: #ffffff;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(47, 111, 235, .12);
+}
+
+.cab-input[readonly] {
+    background-color: #eef1f6;
+    color: #7b879b;
+}
+
+.cab-textarea {
+    resize: vertical;
+}
+
+.cab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+}
+
+.cab-help {
+    font-size: 12.5px;
+    color: #8a94a6;
+    margin: 6px 0 0;
+    line-height: 1.5;
+}
+
+.cab-subheading {
+    margin: 24px 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2f6feb;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+/* --- Кнопки --- */
+.cab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color .2s, box-shadow .2s, transform .05s;
+}
+
+.cab-btn:active {
+    transform: translateY(1px);
+}
+
+.cab-btn--primary {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .25);
+}
+
+.cab-btn--primary:hover {
+    background: linear-gradient(135deg, #2f74ea, #1d4ed8);
+}
+
+.cab-btn--secondary {
+    background-color: #eef2f8;
+    color: #3d4a63;
+}
+
+.cab-btn--secondary:hover {
+    background-color: #e2e8f4;
+}
+
+.cab-btn--danger {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
+.cab-btn--danger:hover {
+    background-color: #dc2626;
+}
+
+/* --- Бейджи статуса --- */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-badge--pending { background-color: #fff4d6; color: #9a6b00; }
+.status-badge--verified { background-color: #def7e5; color: #137a3e; }
+.status-badge--rejected { background-color: #fde2e4; color: #b42318; }
+
+/* --- Сообщения/баннеры --- */
+.cab-alert {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cab-alert i {
+    margin-top: 2px;
+}
+
+.cab-alert--success { background-color: #e7f7ee; color: #10693a; }
+.cab-alert--error { background-color: #fde8e8; color: #9b1c1c; }
+.cab-alert--info { background-color: #e8f1ff; color: #1e50a2; }
+
+/* --- Документы --- */
+.doc-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.doc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #eaeef6;
+    border-radius: 12px;
+    background-color: #fafbfe;
+}
+
+.doc-item__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.doc-item__meta {
+    font-size: 12.5px;
+    color: #8a94a6;
+}
+
+.doc-item__actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.doc-item__actions form {
+    margin: 0;
+}
+
+/* --- Карта --- */
+.cab-map {
+    width: 100%;
+    height: 380px;
+    margin: 16px 0;
+    border: 1px solid #e2e8f4;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.cab-inline {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.cab-inline .cab-input {
+    flex: 1;
+}
+
+.cab-current-point {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #f3f7ff;
+    color: #2f6feb;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+}
+
+/* --- Навигация --- */
+.cab-nav {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 4px 2px;
+}
+
+.cab-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+.cab-nav a {
+    color: #2f6feb;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.cab-nav a:hover {
+    text-decoration: underline;
+}
+
+/* --- Таблица (админ-модерация) --- */
+.cab-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #ffffff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(29, 56, 108, .06);
+}
+
+.cab-table th,
+.cab-table td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #eef1f7;
+    vertical-align: middle;
+    font-size: 14px;
+}
+
+.cab-table th {
+    background-color: #f7f9fd;
+    font-weight: 600;
+    color: #4a5878;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+.cab-table tr:last-child td {
+    border-bottom: none;
+}
+
+.cab-table tr:hover td {
+    background-color: #fafcff;
+}
+
+/* --- Фильтр --- */
+.cab-filter {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cab-filter a {
+    padding: 9px 16px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    color: #4a5878;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 13px;
+    border: 1px solid #e7ecf5;
+}
+
+.cab-filter a.is-active {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .22);
+}
+
+.cab-filter a:hover {
+    border-color: #bcd2fb;
+    color: #2f6feb;
+}
+
+.cab-filter a.is-active:hover {
+    color: #ffffff;
+}
+
+/* --- Списки определений (админ-детали) --- */
+.cab-dl {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 8px 18px;
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.cab-dl dt {
+    color: #8a94a6;
+}
+
+.cab-dl dd {
+    margin: 0;
+    color: #1b2a4a;
+    word-break: break-word;
+}
+
+/* --- Старый контейнер/заголовок (admin-verification*) --- */
+.cab-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.cab-header h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #16233d;
+    letter-spacing: -0.3px;
+}
+
+.cab-inline-form {
+    display: inline-block;
+    margin-bottom: 16px;
+}
+
+/* --- Адаптив --- */
+@media (max-width: 820px) {
+    .cab-page {
+        padding: 20px 14px 40px;
+    }
+
+    .cab-grid,
+    .cab-dl {
+        grid-template-columns: 1fr;
+    }
+
+    .cab-dl dt {
+        font-size: 12.5px;
+    }
+
+    .cab-card {
+        padding: 18px;
+    }
+
+    .doc-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .cab-summary-actions {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .cab-title {
+        font-size: 24px;
+    }
+}
+
+
+
+

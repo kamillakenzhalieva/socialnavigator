@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{digest/fragments :: head('Вход — Дайджест мероприятий')}"></head>
+<body class="dg-body">
+<header th:replace="~{digest/fragments :: header('catalog')}"></header>
+
+<main class="dg-container">
+    <div class="dg-panel dg-state-page">
+        <span class="dg-state-icon"><i class="fas fa-lock"></i></span>
+        <h1>Нужен вход в «Социальный навигатор»</h1>
+        <p class="dg-muted">
+            Дайджест использует общую учётную запись сервиса. Войдите, чтобы покупать билеты
+            и вести свои мероприятия.
+        </p>
+        <a class="dg-btn dg-btn--primary" th:href="${mainLoginUrl}">
+            <i class="fas fa-right-to-bracket"></i> Перейти ко входу</a>
+        <div class="dg-mt">
+            <a class="dg-btn dg-btn--outline" th:href="@{/digest}">Смотреть афишу без входа</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package com.social_navigator_ar.demo.controller;
 
 import com.social_navigator_ar.demo.model.Login;
+import com.social_navigator_ar.demo.model.enums.AccountType;
 import com.social_navigator_ar.demo.repository.LoginRepository;
 // import org.springframework.beans.factory.annotation.Autowired; // Не нужна, если конструктор один
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,32 +56,39 @@ public class AuthController {
             @RequestParam String email,
             @RequestParam String password,
             @RequestParam("confirm-password") String confirmPassword,
+            @RequestParam(value = "accountType", required = false) String accountTypeParam,
             Model model, // Используем Model для передачи ошибок обратно на ту же страницу
             RedirectAttributes redirectAttributes) { // Используем RedirectAttributes для сообщений после успешного редиректа
+
+        AccountType accountType = parseAccountType(accountTypeParam);
 
         if (name == null || name.trim().isEmpty()) {
             model.addAttribute("errorMessage", "Имя не может быть пустым.");
             // Сохраняем введенные значения, чтобы они остались в форме
             model.addAttribute("name", name);
             model.addAttribute("email", email);
+            model.addAttribute("accountType", accountType.name());
             return "register";
         }
         if (email == null || email.trim().isEmpty() || !email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {
             model.addAttribute("errorMessage", "Введите корректный email.");
             model.addAttribute("name", name);
             model.addAttribute("email", email);
+            model.addAttribute("accountType", accountType.name());
             return "register";
         }
         if (password == null || password.length() < 8) {
             model.addAttribute("errorMessage", "Пароль должен содержать не менее 8 символов.");
             model.addAttribute("name", name);
             model.addAttribute("email", email);
+            model.addAttribute("accountType", accountType.name());
             return "register";
         }
         if (!password.equals(confirmPassword)) {
             model.addAttribute("errorMessage", "Пароли не совпадают.");
             model.addAttribute("name", name);
             model.addAttribute("email", email);
+            model.addAttribute("accountType", accountType.name());
             return "register";
         }
 
@@ -89,6 +97,7 @@ public class AuthController {
             model.addAttribute("errorMessage", "Пользователь с таким email уже существует.");
             model.addAttribute("name", name.trim());
             model.addAttribute("email", trimmedEmail);
+            model.addAttribute("accountType", accountType.name());
             return "register";
         }
 
@@ -97,6 +106,7 @@ public class AuthController {
         newUser.setEmail(trimmedEmail);
         newUser.setPassword(passwordEncoder.encode(password));
         newUser.setAdmin(false); // По умолчанию все новые пользователи не админы
+        newUser.setAccountType(accountType);
 
         try {
             loginRepository.save(newUser);
@@ -106,7 +116,19 @@ public class AuthController {
             model.addAttribute("errorMessage", "Ошибка при регистрации: " + e.getMessage());
             model.addAttribute("name", name.trim());
             model.addAttribute("email", trimmedEmail);
+            model.addAttribute("accountType", accountType.name());
             return "register";
+        }
+    }
+
+    private AccountType parseAccountType(String value) {
+        if (value == null || value.isBlank()) {
+            return AccountType.PARENT;
+        }
+        try {
+            return AccountType.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return AccountType.PARENT;
         }
     }
 }

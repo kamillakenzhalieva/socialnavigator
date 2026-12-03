@@ -1,5 +1,6 @@
 package com.social_navigator_ar.demo.model; // Или ваш выбранный пакет для сущностей
 
+import com.social_navigator_ar.demo.model.enums.AccountType;
 import jakarta.persistence.*;
 
 @Entity
@@ -21,6 +22,13 @@ public class Login {
     @Column(name = "is_admin", nullable = false, columnDefinition = "boolean default false") // Убедитесь, что имя столбца соответствует БД, если он существует
     private boolean isAdmin = false;
 
+    // Тип аккаунта: PARENT / ORGANIZATION / SPECIALIST.
+    // columnDefinition с default задаёт значение для уже существующих строк при ddl-auto=update.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false, length = 20,
+            columnDefinition = "varchar(20) default 'PARENT'")
+    private AccountType accountType = AccountType.PARENT;
+
     // Геттеры и сеттеры
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -32,4 +40,6 @@ public class Login {
     public void setPassword(String password) { this.password = password; }
     public boolean isAdmin() { return isAdmin; }
     public void setAdmin(boolean admin) { isAdmin = admin; }
+    public AccountType getAccountType() { return accountType; }
+    public void setAccountType(AccountType accountType) { this.accountType = accountType; }
 }

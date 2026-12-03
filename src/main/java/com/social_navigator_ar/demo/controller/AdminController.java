@@ -3,11 +3,20 @@ package com.social_navigator_ar.demo.controller;
 import com.social_navigator_ar.demo.model.Login;
 import com.social_navigator_ar.demo.model.Marker;
 import com.social_navigator_ar.demo.model.Message;
+import com.social_navigator_ar.demo.model.ProviderDocument;
+import com.social_navigator_ar.demo.model.ProviderProfile;
+import com.social_navigator_ar.demo.model.enums.VerificationStatus;
 import com.social_navigator_ar.demo.repository.LoginRepository;
 import com.social_navigator_ar.demo.repository.MarkerRepository;
 import com.social_navigator_ar.demo.repository.MessageRepository;
+import com.social_navigator_ar.demo.repository.ProviderDocumentRepository;
+import com.social_navigator_ar.demo.repository.ProviderProfileRepository;
+import com.social_navigator_ar.demo.service.DocumentStorageService;
 import com.social_navigator_ar.demo.service.FileStorageService;
+import com.social_navigator_ar.demo.service.ProviderProfileService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,17 +46,29 @@ public class AdminController {
     private final MessageRepository messageRepository;
     private final FileStorageService fileStorageService;
     private final PasswordEncoder passwordEncoder;
+    private final ProviderProfileRepository providerProfileRepository;
+    private final ProviderDocumentRepository providerDocumentRepository;
+    private final ProviderProfileService providerProfileService;
+    private final DocumentStorageService documentStorageService;
 
     public AdminController(LoginRepository loginRepository,
                            MarkerRepository markerRepository,
                            MessageRepository messageRepository,
                            FileStorageService fileStorageService,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           ProviderProfileRepository providerProfileRepository,
+                           ProviderDocumentRepository providerDocumentRepository,
+                           ProviderProfileService providerProfileService,
+                           DocumentStorageService documentStorageService) {
         this.loginRepository = loginRepository;
         this.markerRepository = markerRepository;
         this.messageRepository = messageRepository;
         this.fileStorageService = fileStorageService;
         this.passwordEncoder = passwordEncoder;
+        this.providerProfileRepository = providerProfileRepository;
+        this.providerDocumentRepository = providerDocumentRepository;
+        this.providerProfileService = providerProfileService;
+        this.documentStorageService = documentStorageService;
     }
 
     // === Главная панель администратора ===
@@ -227,5 +248,105 @@ public class AdminController {
             errors.put(fieldName, errorMessage);
         });
         return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
+    }
+
+    // ============================================================
+    // === Модерация профилей поставщиков услуг (верификация) ===
+    // ============================================================
+
+    @GetMapping("/verification")
+    public String verificationList(@RequestParam(value = "status", required = false) String status, Model model) {
+        VerificationStatus filter = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                filter = VerificationStatus.valueOf(status.trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        List<ProviderProfile> profiles = (filter == null)
+                ? providerProfileRepository.findAll()
+                : providerProfileRepository.findByVerificationStatusOrderBySubmittedAtAsc(filter);
+
+        model.addAttribute("profiles", profiles);
+        model.addAttribute("currentFilter", filter != null ? filter.name() : "ALL");
+        model.addAttribute("pendingCount", providerProfileRepository.countByVerificationStatus(VerificationStatus.PENDING));
+        model.addAttribute("verifiedCount", providerProfileRepository.countByVerificationStatus(VerificationStatus.VERIFIED));
+        model.addAttribute("rejectedCount", providerProfileRepository.countByVerificationStatus(VerificationStatus.REJECTED));
+        return "admin-verification";
+    }
+
+    @GetMapping("/verification/{id}")
+    public String verificationDetail(@PathVariable Long id, Model model) {
+        ProviderProfile profile = providerProfileRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Профиль не найден: " + id));
+        model.addAttribute("profile", profile);
+        model.addAttribute("documents", providerDocumentRepository.findByProfileIdOrderByUploadedAtDesc(profile.getId()));
+        return "admin-verification-detail";
+    }
+
+    @PostMapping("/verification/{id}/approve")
+    public String approve(@PathVariable Long id, Authentication authentication, RedirectAttributes ra) {
+        Login admin = currentUser(authentication);
+        ProviderProfile profile = providerProfileRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Профиль не найден: " + id));
+
+        providerProfileService.approve(profile, admin);
+
+
+        ra.addFlashAttribute("successMessage", "Профиль верифицирован.");
+        return "redirect:/admin/verification";
+    }
+
+    @PostMapping("/verification/{id}/reject")
+    public String reject(@PathVariable Long id,
+                         @RequestParam(value = "reason", required = false) String reason,
+                         Authentication authentication,
+                         RedirectAttributes ra) {
+        if (reason == null || reason.trim().isEmpty() || reason.trim().length() > 1000) {
+            ra.addFlashAttribute("errorMessage", "Укажите причину отклонения.");
+            return "redirect:/admin/verification/" + id;
+        }
+        Login admin = currentUser(authentication);
+        ProviderProfile profile = providerProfileRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Профиль не найден: " + id));
+
+        providerProfileService.reject(profile, admin, reason.trim());
+
+        ra.addFlashAttribute("successMessage", "Профиль отклонён.");
+        return "redirect:/admin/verification";
+    }
+
+    // Скачивание документа администратором
+    @GetMapping("/verification/documents/{docId}/file")
+    public ResponseEntity<Resource> downloadDocument(@PathVariable Long docId) {
+        ProviderDocument doc = providerDocumentRepository.findById(docId).orElse(null);
+        if (doc == null) {
+            return ResponseEntity.notFound().build();
+        }
+        try {
+            Resource resource = documentStorageService.loadAsResource(doc.getStoredFilename());
+            String filename = doc.getOriginalFilename() != null ? doc.getOriginalFilename() : "document";
+            String encoded = java.net.URLEncoder.encode(filename, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
+            MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+            if (doc.getContentType() != null) {
+                try {
+                    mediaType = MediaType.parseMediaType(doc.getContentType());
+                } catch (Exception ignored) {
+                }
+            }
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"" + encoded + "\"; filename*=UTF-8''" + encoded)
+                    .body(resource);
+        } catch (java.io.IOException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    private Login currentUser(Authentication authentication) {
+        return loginRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Администратор не найден: " + authentication.getName()));
     }
 }

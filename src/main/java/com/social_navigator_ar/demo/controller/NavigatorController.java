@@ -2,6 +2,7 @@ package com.social_navigator_ar.demo.controller;
 
 import com.social_navigator_ar.demo.model.Login;
 import com.social_navigator_ar.demo.model.UserProfiles;
+import com.social_navigator_ar.demo.model.enums.AccountType;
 import com.social_navigator_ar.demo.repository.LoginRepository;
 import com.social_navigator_ar.demo.repository.UserProfilesRepository;
 // import org.springframework.beans.factory.annotation.Autowired; // Не нужна, если конструктор один
@@ -69,6 +70,11 @@ public class NavigatorController {
         Login user = loginRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Пользователь не найден: " + email));
 
+        // Организации и частные специалисты ведут свой единый кабинет
+        if (user.getAccountType() != null && user.getAccountType() != AccountType.PARENT && !user.isAdmin()) {
+            return "redirect:/cabinet/provider";
+        }
+
         UserProfiles profile = userProfilesRepository.findByUserId(user.getId())
                 .orElseGet(() -> {
                     UserProfiles newProfile = new UserProfiles();
@@ -133,5 +139,31 @@ public class NavigatorController {
             redirectAttributes.addFlashAttribute("errorMessage", "Ошибка при обновлении профиля: " + e.getMessage());
         }
         return "redirect:/cabinet";
+    }
+
+    // Превращение обычного пользователя в поставщика услуг.
+    // Вид профиля (организация / частный специалист) выбирается уже внутри кабинета.
+    @PostMapping("/cabinet/become-provider")
+    public String becomeProvider(@RequestParam(value = "accountType", required = false) String accountType,
+                                 Authentication authentication) {
+        String email = authentication.getName();
+        Login user = loginRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Пользователь не найден: " + email));
+
+        AccountType type = AccountType.ORGANIZATION; // вид по умолчанию, дальше переключается в профиле
+        if (accountType != null && !accountType.isBlank()) {
+            try {
+                AccountType parsed = AccountType.valueOf(accountType.trim().toUpperCase());
+                if (parsed != AccountType.PARENT) {
+                    type = parsed;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // оставляем значение по умолчанию
+            }
+        }
+
+        user.setAccountType(type);
+        loginRepository.save(user);
+        return "redirect:/cabinet/provider";
     }
 }
