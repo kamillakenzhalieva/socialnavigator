@@ -32,7 +32,7 @@
         var opts = options || {};
         opts.credentials = 'same-origin';
         opts.headers = Object.assign({ 'Accept': 'application/json' }, opts.headers || {});
-        var csrf = getCookie('XSRF-TOKEN');
+        var csrf = getCookie('DIGEST-XSRF-TOKEN');
         if (csrf && opts.method && opts.method !== 'GET') {
             opts.headers['X-XSRF-TOKEN'] = csrf;
         }
@@ -113,7 +113,7 @@
             el.classList.add('is-selected');
             selected = el;
             if (qtyInput) {
-                qtyInput.max = el.getAttribute('data-max') || '1';
+                qtyInput.max = Math.min(5, Number(el.getAttribute('data-max') || '1'), Number(el.getAttribute('data-remaining') || '1'));
                 var remaining = parseInt(el.getAttribute('data-remaining') || '1', 10);
                 if (parseInt(qtyInput.value, 10) > remaining) {
                     qtyInput.value = remaining;
@@ -149,54 +149,59 @@
             }
         }
 
-        if (buyBtn) {
-            buyBtn.addEventListener('click', function () {
-                if (!selected) {
-                    toast('Выберите тип билета', 'error');
-                    return;
-                }
-                var qty = Math.max(1, parseInt((qtyInput && qtyInput.value) || '1', 10));
-                buyBtn.disabled = true;
-                apiPost('/api/digest/orders', {
-                    eventId: parseInt(buyBtn.getAttribute('data-event-id'), 10),
-                    ticketTypeId: parseInt(selected.getAttribute('data-id'), 10),
-                    quantity: qty,
-                    idempotencyKey: 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
-                }).then(function (order) {
-                    buyBtn.disabled = false;
-                    if (order.status === 'FREE' || order.status === 'PAID') {
-                        toast('Билет оформлен', 'success');
-                        window.location.href = '/digest/my-tickets';
-                        return;
-                    }
-                    currentOrderId = order.id;
-                    if (payTotal) payTotal.textContent = money(order.total);
-                    if (paySection) {
-                        paySection.classList.remove('dg-hidden');
-                        paySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                }).catch(function (err) {
-                    buyBtn.disabled = false;
-                    toast(err.message, 'error');
-                });
-            });
+        var dialog = document.getElementById('checkout');
+        var form = document.getElementById('checkout-form');
+        var modalQty = document.getElementById('checkout-qty');
+        var submit = document.getElementById('checkout-submit');
+        var orderId = null, key = null, busy = false;
+        function updateModal() {
+            var max = Math.min(5, Number(selected.dataset.max), Number(selected.dataset.remaining));
+            modalQty.max = max;
+            modalQty.value = Math.max(1, Math.min(max, Number(modalQty.value) || 1));
+            var free = selected.dataset.free === 'true';
+            document.getElementById('checkout-payment').hidden = free;
+            document.getElementById('checkout-total').textContent = free ? 'Бесплатно' : money(Number(selected.dataset.price) * Number(modalQty.value));
+            submit.textContent = free ? 'Оформить билет' : 'Оплатить и оформить';
         }
-
-        if (payBtn) {
-            payBtn.addEventListener('click', function () {
-                if (!currentOrderId) {
-                    return;
-                }
-                payBtn.disabled = true;
-                apiPost('/api/digest/orders/' + currentOrderId + '/pay', null)
-                    .then(function () {
-                        toast('Оплата прошла, билеты готовы', 'success');
-                        window.location.href = '/digest/my-tickets';
-                    })
-                    .catch(function (err) {
-                        payBtn.disabled = false;
-                        toast(err.message, 'error');
+        if (buyBtn && dialog) {
+            buyBtn.addEventListener('click', function () {
+                if (!selected) { toast('Выберите тип билета', 'error'); return; }
+                modalQty.value = qtyInput.value; updateModal();
+                key = 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+                dialog.showModal();
+            });
+            modalQty.addEventListener('input', updateModal);
+            document.getElementById('checkout-cancel').addEventListener('click', function () { if (!busy) dialog.close(); });
+            document.getElementById('checkout-close').addEventListener('click', function () { window.location.reload(); });
+            dialog.addEventListener('cancel', function (e) { if (busy) e.preventDefault(); });
+            dialog.addEventListener('close', function () { if (!document.getElementById('checkout-success').hidden) window.location.reload(); });
+            form.addEventListener('submit', function (e) {
+                e.preventDefault(); if (busy) return;
+                busy = true; submit.disabled = true;
+                document.getElementById('checkout-loading').hidden = false;
+                document.getElementById('checkout-error').textContent = '';
+                var buyer = document.getElementById('buyer-name').value;
+                var pending = orderId ? Promise.resolve({id: orderId, status: 'PENDING'}) : apiPost('/api/digest/orders', {
+                    eventId: Number(buyBtn.dataset.eventId), ticketTypeId: Number(selected.dataset.id),
+                    quantity: Number(modalQty.value), idempotencyKey: key
+                });
+                Promise.all([pending, new Promise(function (resolve) { setTimeout(resolve, 700); })]).then(function (results) {
+                    var order = results[0]; orderId = order.id;
+                    if (order.status === 'FREE' || order.status === 'PAID') return order;
+                    return apiPost('/api/digest/orders/' + order.id + '/pay', null);
+                }).then(function (order) {
+                    form.hidden = true;
+                    var summary = document.getElementById('checkout-summary');
+                    summary.textContent = [order.eventTitle, order.startsAt ? new Date(order.startsAt).toLocaleString('ru-RU') : '', order.venueName || 'Место уточняется', buyer, order.quantity + ' бил.', money(order.total)].join(' · ');
+                    var codes = document.getElementById('checkout-codes'); codes.textContent = '';
+                    order.tickets.forEach(function (ticket) {
+                        var item = document.createElement('div'); var code = document.createElement('strong');
+                        code.textContent = ticket.code; item.appendChild(code);
+                        var qr = document.createElement('img'); qr.width = 120; qr.alt = 'QR-код билета'; qr.src = '/api/digest/tickets/' + encodeURIComponent(ticket.code) + '/qr.png'; item.appendChild(qr); codes.appendChild(item);
                     });
+                    document.getElementById('checkout-success').hidden = false;
+                }).catch(function (err) { document.getElementById('checkout-error').textContent = err.message; submit.disabled = false; })
+                  .finally(function () { busy = false; document.getElementById('checkout-loading').hidden = true; });
             });
         }
     }

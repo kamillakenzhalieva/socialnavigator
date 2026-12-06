@@ -1,6 +1,7 @@
 package com.social_navigator_ar.digest.service;
 
 import com.social_navigator_ar.digest.domain.Event;
+import com.social_navigator_ar.digest.integration.PriorityDirectory;
 import com.social_navigator_ar.digest.domain.TicketType;
 import com.social_navigator_ar.digest.domain.enums.EventCategory;
 import com.social_navigator_ar.digest.domain.enums.EventStatus;
@@ -30,8 +31,11 @@ public class CatalogService {
 
     private final EventRepository eventRepository;
 
-    public CatalogService(EventRepository eventRepository) {
+    private final PriorityDirectory priorities;
+
+    public CatalogService(EventRepository eventRepository, PriorityDirectory priorities) {
         this.eventRepository = eventRepository;
+        this.priorities = priorities;
     }
 
     public List<CategoryDto> categories() {
@@ -46,6 +50,10 @@ public class CatalogService {
                 buildSearchSpecification(category, from, to, freeOnly, query),
                 Sort.by(Sort.Direction.ASC, "startsAt"));
 
+        var active = priorities.activeProviderIds();
+        events = new java.util.ArrayList<>(events);
+        events.sort(Comparator.comparing((Event e) -> e.getProviderProfileId() != null && active.contains(e.getProviderProfileId())).reversed()
+                .thenComparing(Event::getStartsAt).thenComparing(Event::getId));
         int safeSize = Math.max(size, 1);
         int total = events.size();
         int totalPages = (int) Math.ceil((double) total / safeSize);
@@ -54,7 +62,7 @@ public class CatalogService {
         int toIndex = Math.min(fromIndex + safeSize, total);
 
         List<EventCardDto> items = events.subList(fromIndex, toIndex).stream()
-                .map(this::toCard)
+                .map(e -> toCard(e, e.getProviderProfileId() != null && active.contains(e.getProviderProfileId())))
                 .toList();
         return new PagedEventsDto(items, total, safePage, safeSize, totalPages);
     }
@@ -112,7 +120,10 @@ public class CatalogService {
     }
 
     public EventCardDto toCard(Event event) {
-        LocalDateTime now = LocalDateTime.now();
+        return toCard(event, event.getProviderProfileId() != null && priorities.activeProviderIds().contains(event.getProviderProfileId()));
+    }
+
+    private EventCardDto toCard(Event event, boolean priorityActive) {
         int remaining = event.totalRemaining();
         int capacity = event.totalCapacity();
         boolean free = event.getTicketTypes().stream().anyMatch(TicketType::isFree);
@@ -136,7 +147,8 @@ public class CatalogService {
                 event.getCoverUrl(),
                 event.getStatus().name(),
                 event.getStatus().getDisplayName(),
-                event.getStatus().getCssClass()
+                event.getStatus().getCssClass(),
+                priorityActive
         );
     }
 

@@ -37,6 +37,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SharedSessionAuthFilter sharedSessionAuthFilter)
             throws Exception {
+        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfRepository.setCookieName("DIGEST-XSRF-TOKEN");
+        csrfRepository.setCookiePath("/");
         http
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
@@ -71,14 +74,16 @@ public class SecurityConfig {
                             if (request.getRequestURI().startsWith("/api/")) {
                                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                                 response.setContentType("application/json;charset=UTF-8");
-                                response.getWriter().write("{\"error\":\"FORBIDDEN\",\"message\":\"Недостаточно прав\"}");
+                                response.getWriter().write(ex instanceof org.springframework.security.web.csrf.CsrfException
+                                        ? "{\"error\":\"CSRF_INVALID\",\"message\":\"Срок действия защиты формы истёк. Обновите страницу и попробуйте снова.\"}"
+                                        : "{\"error\":\"FORBIDDEN\",\"message\":\"Недостаточно прав\"}");
                             } else {
                                 response.sendRedirect("/digest?error=forbidden");
                             }
                         })
                 )
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 )
                 .addFilterBefore(sharedSessionAuthFilter, UsernamePasswordAuthenticationFilter.class)

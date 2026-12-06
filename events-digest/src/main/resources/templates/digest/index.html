@@ -53,11 +53,12 @@
     </div>
 
     <div class="dg-grid" th:if="${!events.isEmpty()}">
-        <article class="dg-card" th:each="e : ${events}">
+        <article class="dg-card" th:each="e : ${events}" th:classappend="${e.priorityActive} ? 'dg-card--priority'">
             <div class="dg-card__cover">
                 <img th:if="${e.coverUrl != null and !e.coverUrl.isEmpty()}" th:src="${e.coverUrl}" alt=""/>
                 <i th:unless="${e.coverUrl != null and !e.coverUrl.isEmpty()}" class="fas fa-calendar-day"></i>
                 <div class="dg-card__badges">
+                    <span class="dg-badge dg-badge--priority" th:if="${e.priorityActive}">★ Приоритетное размещение</span>
                     <span class="dg-badge"
                           th:style="'background:' + ${e.categoryColor} + '1A;color:' + ${e.categoryColor}"
                           th:text="${e.categoryLabel}">Категория</span>
@@ -100,6 +101,6 @@
 </main>
 
 <div th:replace="~{digest/fragments :: toasts}"></div>
-<script th:src="@{/digest/js/digest.js}"></script>
+<script th:src="@{/digest/js/digest.js(v=2)}"></script>
 </body>
 </html>

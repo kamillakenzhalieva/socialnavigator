@@ -56,9 +56,9 @@ public class MapPointController {
         dto.put("email", m.getEmail());
         dto.put("imageUrl", m.getImageUrl());
         dto.put("views", m.getViews());
-        boolean verified = providerProfileRepository.findByMarkerId(m.getId())
-                .map(p -> p.getVerificationStatus() == VerificationStatus.VERIFIED)
-                .orElse(false);
+        var profile = providerProfileRepository.findByMarkerId(m.getId());
+        boolean verified = profile.map(p -> p.getVerificationStatus() == VerificationStatus.VERIFIED).orElse(false);
+        dto.put("priorityActive", profile.map(p -> p.isPriorityActive()).orElse(false));
         dto.put("verified", verified);
         if (verified) {
             try {

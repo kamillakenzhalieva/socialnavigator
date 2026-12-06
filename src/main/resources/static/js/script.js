@@ -97,9 +97,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         function addMarkerToMapWithData(coords, markerData) {
+            const priorityLayout = markerData.priorityActive ? ymaps.templateLayoutFactory.createClass('<div class="priority-map-pin" aria-label="Приоритетное размещение">★</div>') : null;
             var placemark = new ymaps.Placemark(coords, {
                 hintContent: markerData.name || 'Детали организации',
-            }, {});
+            }, markerData.priorityActive ? { iconLayout: priorityLayout, iconShape: { type: 'Circle', coordinates: [0, -18], radius: 21 }, zIndex: 1000, zIndexHover: 1100 } : {});
 
             placemark.properties.set('markerData', markerData);
 
@@ -304,6 +305,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         currentMarkerData.id = markerData.id;
         infoPanelName.textContent = markerData.name || 'Название не указано';
+        let priorityBadge = document.getElementById('info-panel-priority');
+        if (!priorityBadge) {
+            priorityBadge = document.createElement('span');
+            priorityBadge.id = 'info-panel-priority';
+            priorityBadge.className = 'priority-badge';
+            priorityBadge.textContent = '★ Приоритетное размещение';
+            infoPanelName.insertAdjacentElement('afterend', priorityBadge);
+        }
+        priorityBadge.hidden = !markerData.priorityActive;
         infoPanelAddress.textContent = markerData.address || 'Адрес не указан';
         infoPanelPhone.textContent = markerData.phone || '(нет данных)';
         infoPanelEmail.textContent = markerData.email || '(нет данных)';

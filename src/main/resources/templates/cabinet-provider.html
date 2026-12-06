@@ -79,6 +79,38 @@
                 </form>
             </div>
         </div>
+        <section class="cab-priority" aria-labelledby="priority-title">
+            <div class="priority-heading"><div><span class="priority-eyebrow">★ БОЛЬШЕ ВНИМАНИЯ</span>
+                <h3 id="priority-title">Приоритетное размещение</h3>
+                <p>Выделите вашу точку на карте и мероприятия в афише.</p></div>
+                <span class="priority-status" th:classappend="${profile.priorityActive} ? 'is-active'" th:text="${profile.priorityActive ? '● Активно' : '○ Не активно'}"></span>
+            </div>
+            <p class="priority-date" th:if="${priorityUntilDisplay != null}" th:text="${'Срок действия до ' + priorityUntilDisplay + ' (Астрахань)'}"></p>
+            <p class="priority-help" th:if="${marker == null or !marker.published or profile.verificationStatus.name() != 'VERIFIED'}">Размещение доступно после подтверждения профиля и публикации точки.</p>
+            <form id="priority-form" th:action="@{/cabinet/provider/priority}" method="post">
+                <fieldset class="priority-plans"><legend>Выберите срок размещения</legend>
+                    <label class="priority-plan"><input type="radio" name="days" value="7" data-price="233" checked><span><strong>7 дней</strong><small>233 ₽</small></span></label>
+                    <label class="priority-plan"><input type="radio" name="days" value="14" data-price="467"><span><strong>14 дней</strong><small>467 ₽</small></span></label>
+                    <label class="priority-plan"><input type="radio" name="days" value="30" data-price="1000"><span><strong>30 дней</strong><small>1 000 ₽</small></span></label>
+                </fieldset>
+                <button type="button" class="cab-btn cab-btn--primary" id="priority-open" th:disabled="${marker == null or !marker.published or profile.verificationStatus.name() != 'VERIFIED'}">Выбрать способ оплаты <i class="fas fa-arrow-right"></i></button>
+                <dialog id="priority-dialog" class="priority-dialog" aria-labelledby="priority-dialog-title">
+                    <div class="priority-dialog-body"><span class="priority-eyebrow">ДЕМОНСТРАЦИЯ ОПЛАТЫ</span>
+                        <h3 id="priority-dialog-title">Оформление размещения</h3>
+                        <p>Выберите способ оплаты и подтвердите подключение.</p>
+                        <div class="priority-total"><span id="priority-term"></span><strong id="priority-price"></strong></div>
+                        <fieldset class="priority-methods"><legend>Способ оплаты</legend>
+                            <label><input type="radio" name="paymentMethod" value="card" checked> Банковская карта</label>
+                            <label><input type="radio" name="paymentMethod" value="sbp"> СБП</label>
+                            <label th:if="${profile.type.name() == 'ORGANIZATION'}"><input type="radio" name="paymentMethod" value="invoice"> Счёт для организации</label>
+                        </fieldset>
+                        <p class="priority-disclaimer">Демонстрационный сценарий: реальные денежные средства не списываются.</p>
+                        <p id="priority-processing" class="priority-processing" hidden role="status">⟳ Обрабатываем оплату…</p>
+                        <div class="priority-actions"><button type="button" id="priority-cancel" class="cab-btn cab-btn--secondary">Отмена</button><button type="submit" id="priority-pay" class="cab-btn cab-btn--primary">Оплатить</button></div>
+                    </div>
+                </dialog>
+            </form>
+        </section>
         <div class="cab-kv-list">
             <span class="cab-kv"><i class="fas fa-phone"></i>
                 <span th:text="${profile.contactPhone ?: 'Телефон не указан'}"></span></span>
@@ -462,6 +494,7 @@
         });
     });
 </script>
+<script th:src="@{/js/priority.js}"></script>
 </body>
 </html>
 

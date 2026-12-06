@@ -1556,3 +1556,8 @@ body:has(#sidebar.active) .info-panel.active {
 
 
 
+
+.priority-badge { display: inline-block; padding: 4px 10px; border: 1px solid #c47b00; border-radius: 999px; background: #fff3cc; color: #704300; font-weight: 600; }
+.priority-badge[hidden] { display: none; }
+
+.priority-map-pin { position: absolute; left: -19px; top: -40px; display: grid; place-items: center; width: 38px; height: 38px; border: 3px solid white; border-radius: 50% 50% 50% 6px; background: linear-gradient(135deg,#f9c45d,#dc8420); color: white; font-size: 23px; line-height: 1; text-shadow: 0 1px 3px #8a4c00; box-shadow: 0 3px 12px #9f630d80, 0 0 0 5px #f7bc4c40; }

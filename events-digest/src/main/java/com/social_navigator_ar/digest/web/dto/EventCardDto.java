@@ -26,6 +26,7 @@ public record EventCardDto(
         String coverUrl,
         String status,
         String statusLabel,
-        String statusCssClass
+        String statusCssClass,
+        boolean priorityActive
 ) {
 }

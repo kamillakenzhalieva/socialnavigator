@@ -22,6 +22,7 @@
                 <span class="dg-badge"
                       th:style="'background:' + ${event.card.categoryColor} + '1A;color:' + ${event.card.categoryColor}"
                       th:text="${event.card.categoryLabel}">Категория</span>
+                <span class="dg-badge dg-badge--priority" th:if="${event.card.priorityActive}">★ Приоритетное размещение</span>
                 <h1 th:text="${event.card.title}">Название события</h1>
                 <div class="dg-detail__meta">
                     <span><i class="fas fa-clock"></i> <span th:text="${@fmt.dateTime(event.card.startsAt)}">дата</span></span>
@@ -79,7 +80,7 @@
 
                 <div class="dg-form-group dg-mt" th:if="${!event.ticketTypes.isEmpty()}">
                     <label for="qty">Количество билетов</label>
-                    <input class="dg-input" type="number" id="qty" min="1" value="1"/>
+                    <input class="dg-input" type="number" id="qty" min="1" max="5" value="1"/>
                 </div>
 
                 <div class="dg-calc" id="calc" th:if="${!event.ticketTypes.isEmpty()}">
@@ -113,27 +114,26 @@
                         <i class="fas fa-right-to-bracket"></i> Войти, чтобы купить</a>
                 </div>
 
-                <div id="pay-section" class="dg-hidden dg-mt">
-                    <div class="dg-notice dg-notice--info">
-                        <strong>Демо-оплата.</strong> Реальный платёжный шлюз подключим позже —
-                        сейчас заказ подтверждается учебной оплатой.
-                    </div>
-                    <div class="dg-calc">
-                        <div class="dg-calc__row dg-calc__row--total">
-                            <span>К оплате</span>
-                            <span id="pay-total">—</span>
-                        </div>
-                    </div>
-                    <button class="dg-btn dg-btn--primary dg-btn--full" id="pay-btn">
-                        <i class="fas fa-credit-card"></i> Оплатить (демо)</button>
-                </div>
-
+                <dialog id="checkout" class="dg-checkout" aria-labelledby="checkout-title">
+                    <form id="checkout-form" class="dg-checkout__body">
+                        <h2 id="checkout-title">Оформление билетов</h2>
+                        <p><strong th:text="${event.card.title}"></strong><br><span th:text="${@fmt.dateTime(event.card.startsAt)}"></span> · <span th:text="${event.card.venueName ?: 'Место уточняется'}"></span></p>
+                        <label>Количество билетов <input class="dg-input" type="number" id="checkout-qty" min="1" max="5" value="1" required></label>
+                        <label>Имя / ФИО <input class="dg-input" id="buyer-name" required maxlength="255" th:value="${currentUser != null ? currentUser.name : ''}"></label>
+                        <label>Email <input class="dg-input" id="buyer-email" type="email" required maxlength="255" th:value="${currentUser != null ? currentUser.email : ''}"></label>
+                        <label>Телефон <input class="dg-input" id="buyer-phone" type="tel" required maxlength="30"></label>
+                        <fieldset id="checkout-payment"><legend>Способ оплаты</legend><label><input type="radio" name="payment" value="card" checked> Банковская карта</label> <label><input type="radio" name="payment" value="sbp"> СБП</label><p class="dg-muted">Демонстрационная оплата, средства не списываются.</p></fieldset>
+                        <p>Итого: <strong id="checkout-total"></strong></p><p id="checkout-error" role="alert"></p><p id="checkout-loading" hidden role="status">Обрабатываем заказ…</p>
+                        <div class="dg-flex"><button type="button" class="dg-btn dg-btn--outline" id="checkout-cancel">Отмена</button><button type="submit" class="dg-btn dg-btn--primary" id="checkout-submit">Оплатить и оформить</button></div>
+                    </form>
+                    <div id="checkout-success" class="dg-checkout__body" hidden><span class="dg-badge dg-badge--info">Билет оформлен</span><h2>Всё готово!</h2><p id="checkout-summary"></p><div id="checkout-codes"></div><p>Покажите QR-код на входе.</p><a href="/digest/my-tickets" class="dg-btn dg-btn--primary">Мои билеты</a> <button type="button" class="dg-btn dg-btn--outline" id="checkout-close">Закрыть</button></div>
+                </dialog>
             </div>
         </div>
     </div>
 </main>
 
 <div th:replace="~{digest/fragments :: toasts}"></div>
-<script th:src="@{/digest/js/digest.js}"></script>
+<script th:src="@{/digest/js/digest.js(v=2)}"></script>
 </body>
 </html>

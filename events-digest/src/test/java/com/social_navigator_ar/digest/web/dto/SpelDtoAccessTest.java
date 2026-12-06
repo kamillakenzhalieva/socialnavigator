@@ -30,7 +30,7 @@ class SpelDtoAccessTest {
         EventCardDto card = new EventCardDto(1L, "Событие", "CULTURE", "Культура", "#EA580C",
                 LocalDateTime.of(2026, 2, 3, 18, 30), "Площадка", "Адрес", 46.3, 48.0, 5L,
                 new BigDecimal("150.00"), false, 7, 20, "Организатор", null,
-                "PUBLISHED", "Опубликовано", "dg-badge--success");
+                "PUBLISHED", "Опубликовано", "dg-badge--success", true);
 
         assertThat(eval("title", card)).isEqualTo("Событие");
         assertThat(eval("categoryColor", card)).isEqualTo("#EA580C");

@@ -81,6 +81,8 @@ public class CabinetProviderController {
         model.addAttribute("providerTypes", ProviderType.values());
         model.addAttribute("accountType", user.getAccountType());
         model.addAttribute("marker", profile.getMarker());
+        model.addAttribute("priorityUntilDisplay", profile.getPriorityUntil() == null ? null :
+                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm").withZone(java.time.ZoneId.of("Europe/Astrakhan")).format(profile.getPriorityUntil()));
         model.addAttribute("freeMarkers", markerRepository.findFreeMarkers());
         return "cabinet-provider";
     }
@@ -152,6 +154,22 @@ public class CabinetProviderController {
                     : "Профиль сохранён.");
         } else {
             ra.addFlashAttribute("successMessage", "Профиль сохранён.");
+        }
+        return "redirect:/cabinet/provider";
+    }
+
+    @PostMapping("/priority")
+    public String activatePriority(Authentication authentication, @RequestParam int days, RedirectAttributes ra) {
+        ProviderProfile profile = providerProfileService.getOrCreate(currentUser(authentication));
+        if ((days != 7 && days != 14 && days != 30) || profile.getMarker() == null
+                || !profile.getMarker().isPublished() || profile.getVerificationStatus() != VerificationStatus.VERIFIED) {
+            ra.addFlashAttribute("errorMessage", "Приоритет доступен для опубликованной точки подтверждённого профиля; выберите срок 7, 14 или 30 дней.");
+        } else {
+            java.time.Instant now = java.time.Instant.now();
+            java.time.Instant start = profile.getPriorityUntil() != null && profile.getPriorityUntil().isAfter(now) ? profile.getPriorityUntil() : now;
+            profile.setPriorityUntil(start.plus(java.time.Duration.ofDays(days)));
+            providerProfileRepository.save(profile);
+            ra.addFlashAttribute("successMessage", "Демо-оплата подтверждена. Приоритетное размещение активировано.");
         }
         return "redirect:/cabinet/provider";
     }
