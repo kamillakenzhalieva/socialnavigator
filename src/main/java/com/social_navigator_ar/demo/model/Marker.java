@@ -3,9 +3,6 @@ package com.social_navigator_ar.demo.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
 @Table(name = "markers")
 public class Marker {
@@ -45,20 +42,32 @@ public class Marker {
 
     private String imageUrl;
 
+    // Несколько фото организации (карусель на карточке). imageUrl остаётся «главным» фото и для профилей поставщиков.
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "marker_images", joinColumns = @JoinColumn(name = "marker_id"))
     @Column(name = "image_url", length = 500)
     @OrderColumn(name = "image_order")
-    private List<String> imageUrls = new ArrayList<>();
+    private java.util.List<String> imageUrls = new java.util.ArrayList<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "marker_image_thumbnails", joinColumns = @JoinColumn(name = "marker_id"))
     @Column(name = "thumbnail_url", length = 500)
     @OrderColumn(name = "image_order")
-    private List<String> thumbnailUrls = new ArrayList<>();
+    private java.util.List<String> thumbnailUrls = new java.util.ArrayList<>();
 
     private int views = 0;
 
+    // Публикуется ли маркер на карте. Созданные админом маркеры по умолчанию опубликованы.
+    // Значение по умолчанию задано для существующих строк при ddl-auto=update.
+    @Column(name = "published", nullable = false, columnDefinition = "boolean default true")
+    private boolean published = true;
+
+    // Создана ли точка поставщиком услуг (true) или администратором как свободная (false).
+    // Нужно, чтобы при отклонении заявки свободная точка админа возвращалась на карту.
+    @Column(name = "created_by_provider", nullable = false, columnDefinition = "boolean default false")
+    private boolean createdByProvider = false;
+
+    // Геттеры и сеттеры
     public Long getId() {return id;}
     public void setId(Long id) {this.id = id;}
     public String getName() {return name;}
@@ -75,24 +84,18 @@ public class Marker {
     public void setAge(String age) {this.age = age;}
     public String getImageUrl() {return imageUrl;}
     public void setImageUrl(String imageUrl) {this.imageUrl = imageUrl;}
-    public List<String> getImageUrls() {return imageUrls;}
-    public void setImageUrls(List<String> imageUrls) {
-        this.imageUrls = imageUrls != null ? imageUrls : new ArrayList<>();
-        if (!this.imageUrls.isEmpty()) {
-            this.imageUrl = this.imageUrls.get(0);
-        }
-    }
-    public List<String> getThumbnailUrls() {return thumbnailUrls;}
-    public void setThumbnailUrls(List<String> thumbnailUrls) {
-        this.thumbnailUrls = thumbnailUrls != null ? thumbnailUrls : new ArrayList<>();
-    }
     public int getViews() {return views;}
     public void setViews(int views) {this.views = views;}
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public boolean isPublished() { return published; }
+    public void setPublished(boolean published) { this.published = published; }
+    public boolean isCreatedByProvider() { return createdByProvider; }
+    public void setCreatedByProvider(boolean createdByProvider) { this.createdByProvider = createdByProvider; }
 
+    // Конструкторы
     public Marker() {}
 
     public Marker(String name, String address, Double latitude, Double longitude, String diagnosis, String age) {
@@ -123,5 +126,17 @@ public class Marker {
         this.age = age;
         this.imageUrl = imageUrl;
         this.views = views;
+    }
+
+    public java.util.List<String> getImageUrls() { return imageUrls; }
+    public void setImageUrls(java.util.List<String> imageUrls) {
+        this.imageUrls = imageUrls != null ? imageUrls : new java.util.ArrayList<>();
+        if (!this.imageUrls.isEmpty()) {
+            this.imageUrl = this.imageUrls.get(0);
+        }
+    }
+    public java.util.List<String> getThumbnailUrls() { return thumbnailUrls; }
+    public void setThumbnailUrls(java.util.List<String> thumbnailUrls) {
+        this.thumbnailUrls = thumbnailUrls != null ? thumbnailUrls : new java.util.ArrayList<>();
     }
 }

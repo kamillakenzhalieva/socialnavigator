@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Единый сайдбар админ-панели. Подключение на странице:
+      <aside th:replace="~{fragments/admin-layout :: adminSidebar('users')}"></aside>
+  Ключи активного пункта: home, users, verification, orgs, moderation, import,
+                          specialists, requests, reviews, profile, admins
+-->
+<aside th:fragment="adminSidebar(active)" class="admin-sidebar">
+    <a class="sidebar-brand" th:href="@{/}" title="Вернуться на карту (главная страница сайта)">
+        <span class="brand-mark"></span>
+        <span>Социальный<br>навигатор</span>
+    </a>
+
+    <nav class="sidebar-nav">
+        <a th:href="@{/admin/panel}" class="nav-item" th:classappend="${active == 'home'} ? 'active'" data-section="home" data-title="Главная">
+            <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/home-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/home-b.png}" alt=""></span>
+            <span>Главная</span>
+        </a>
+
+        <div class="nav-group">
+            <div class="nav-group-title">Пользователи</div>
+            <a th:href="@{/admin/users}" class="nav-item" th:classappend="${active == 'users'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/users-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/users-b.png}" alt=""></span>
+                <span>Все пользователи</span>
+            </a>
+            <a th:href="@{/admin/users/verification}" class="nav-item" th:classappend="${active == 'verification'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/user-check-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/user-check-b.png}" alt=""></span>
+                <span>Верификация</span>
+                <span class="nav-badge" th:if="${navBadges != null and navBadges.get('verification') != null and navBadges.get('verification') > 0}" th:text="${navBadges.get('verification')}">0</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-group-title">Организации</div>
+            <a th:href="@{/admin/organizations}" class="nav-item" th:classappend="${active == 'orgs'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/building-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/building-b.png}" alt=""></span>
+                <span>Реестр организаций</span>
+            </a>
+            <a th:href="@{/admin/organizations/moderation}" class="nav-item" th:classappend="${active == 'moderation'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/check-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/check-b.png}" alt=""></span>
+                <span>Модерация</span>
+                <span class="nav-badge" th:if="${navBadges != null and navBadges.get('orgs') != null and navBadges.get('orgs') > 0}" th:text="${navBadges.get('orgs')}">0</span>
+            </a>
+            <a th:href="@{/admin/import}" class="nav-item" th:classappend="${active == 'import'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/import-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/import-b.png}" alt=""></span>
+                <span>Импорт данных</span>
+                <span class="nav-badge" th:if="${navBadges != null and navBadges.get('import') != null and navBadges.get('import') > 0}" th:text="${navBadges.get('import')}">0</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-group-title">Специалисты</div>
+            <a th:href="@{/admin/specialists}" class="nav-item" th:classappend="${active == 'specialists'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/user-md-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/user-md-b.png}" alt=""></span>
+                <span>Реестр специалистов</span>
+            </a>
+            <a th:href="@{/admin/specialists/requests}" class="nav-item" th:classappend="${active == 'requests'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/inbox-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/inbox-b.png}" alt=""></span>
+                <span>Заявки</span>
+                <span class="nav-badge" th:if="${navBadges != null and navBadges.get('requests') != null and navBadges.get('requests') > 0}" th:text="${navBadges.get('requests')}">0</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-group-title">Отзывы</div>
+            <a th:href="@{/admin/reviews/moderation}" class="nav-item" th:classappend="${active == 'reviews'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/comments-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/comments-b.png}" alt=""></span>
+                <span>Модерация отзывов</span>
+                <span class="nav-badge" th:if="${navBadges != null and navBadges.get('reviews') != null and navBadges.get('reviews') > 0}" th:text="${navBadges.get('reviews')}">0</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-group-title">Аккаунт</div>
+            <a th:href="@{/admin/panel#profile}" class="nav-item" th:classappend="${active == 'profile'} ? 'active'" data-section="profile" data-title="Профиль">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/profile-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/profile-b.png}" alt=""></span>
+                <span>Профиль</span>
+            </a>
+            <a th:if="${isSuperAdmin}" th:href="@{/admin/admins}" class="nav-item" th:classappend="${active == 'admins'} ? 'active'">
+                <span class="nav-icon"><img class="i-w" th:src="@{/admin-assets/images/icons/users-w.png}" alt=""><img class="i-b" th:src="@{/admin-assets/images/icons/users-b.png}" alt=""></span>
+                <span>Администраторы</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="logout-btn">
+                <span class="nav-icon"><img th:src="@{/admin-assets/images/icons/sign-out-b.png}" alt=""></span>
+                <span>Выйти из аккаунта</span>
+            </button>
+        </form>
+    </div>
+</aside>
+
+<!-- Верхняя панель: <header th:replace="~{fragments/admin-layout :: adminTopbar('Все пользователи')}"></header> -->
+<header th:fragment="adminTopbar(title)" class="topbar">
+    <h1 class="topbar-title" id="topbar-section-title" th:text="${title}">Заголовок</h1>
+    <div class="topbar-profile">
+        <div class="profile-avatar"></div>
+        <div class="profile-meta">
+            <span class="profile-meta-name"
+                  th:text="${adminUser != null ? adminUser.name : 'Администратор'}">Администратор</span>
+            <span class="profile-meta-role"
+                  th:text="${isSuperAdmin != null and isSuperAdmin ? 'Супер-администратор' : 'Администратор'}">Администратор</span>
+        </div>
+    </div>
+</header>
+
+</body>
+</html>

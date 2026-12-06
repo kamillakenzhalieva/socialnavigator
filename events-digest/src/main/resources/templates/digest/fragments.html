@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title}">Дайджест мероприятий</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+    <link rel="stylesheet" th:href="@{/digest/css/digest.css}"/>
+</head>
+<body>
+
+<header th:fragment="header(active)" class="dg-header">
+    <div class="dg-container">
+        <div class="dg-header-row">
+            <a th:href="@{/digest}" class="dg-brand">
+                <img th:src="@{/digest/img/logo-compass.png}" alt="" class="dg-brand__logo"/>
+                <span><strong>Социальный навигатор</strong><small>Дайджест мероприятий</small></span>
+            </a>
+            <nav class="dg-nav" aria-label="Разделы дайджеста">
+                <a th:href="@{/digest}" th:classappend="${active == 'catalog'} ? 'is-active'">
+                    <i class="fas fa-compass"></i> Витрина</a>
+                <a th:if="${currentUser != null}" th:href="@{/digest/my-tickets}"
+                   th:classappend="${active == 'tickets'} ? 'is-active'">
+                    <i class="fas fa-ticket"></i> Мои билеты</a>
+                <a th:if="${currentUser != null and currentUser.verifiedProvider}" th:href="@{/digest/organizer}"
+                   th:classappend="${active == 'organizer'} ? 'is-active'">
+                    <i class="fas fa-bullhorn"></i> Мои мероприятия</a>
+                <a th:href="${mainBaseUrl}"><i class="fas fa-map"></i> На карту</a>
+                <a th:if="${currentUser == null}" th:href="@{/digest/login-required}">
+                    <i class="fas fa-right-to-bracket"></i> Войти</a>
+            </nav>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="toasts" class="dg-toast" id="dg-toasts"></div>
+
+</body>
+</html>

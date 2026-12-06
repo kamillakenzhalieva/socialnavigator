@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Реестр специалистов — Админ-панель</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <style>
+        .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+        .search-and-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .search-input, .filter-select {
+            border: 1.5px solid var(--border-mid); background: #fff; border-radius: 14px; padding: 11px 14px;
+            font: inherit; font-size: 14px; color: var(--text-main);
+        }
+        .search-input:focus, .filter-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31,91,255,.12); }
+        #spec-search { width: 300px; max-width: 100%; }
+        .filter-select { min-width: 210px; max-width: 100%; }
+        .count { color: var(--text-muted); font-size: 13.5px; font-weight: 600; }
+
+        .table-card { background: #fff; border-radius: 22px; box-shadow: 0 6px 24px rgba(31,91,255,.08); border: 1px solid #fff; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: var(--accent-soft); color: #3a4a6b; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; text-align: left; padding: 15px 18px; white-space: nowrap; }
+        td { padding: 14px 18px; border-top: 1px solid var(--border-soft); vertical-align: middle; color: var(--text-body); }
+        tbody tr { transition: background .15s; }
+        tbody tr:hover { background: #f5f9ff; }
+        .spec-name { font-weight: 700; color: var(--text-main); }
+        .muted { color: var(--text-muted); }
+        .photo { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; display: block; box-shadow: 0 4px 12px rgba(31,91,255,.18); }
+        .photo-ph { width: 48px; height: 48px; border-radius: 14px; background: url('/admin-assets/images/avatars/default.png') center / cover no-repeat; box-shadow: 0 4px 12px rgba(31,91,255,.18); }
+        .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: #e4edff; color: #1f5bff; white-space: nowrap; display: inline-block; }
+        .tag.age { background: #ece8ff; color: #5a3fe0; }
+        .tag.fmt { background: #dcf5fb; color: #057a93; }
+        .link { color: var(--accent); font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .link:hover { text-decoration: underline; }
+        .no-results-row td, .empty-row td { text-align: center; color: var(--text-muted); padding: 30px; }
+        .more-btn {
+            display: inline-flex; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 999px; border: none; cursor: pointer;
+            font: inherit; font-size: 13px; font-weight: 700; background: #fff; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); transition: background .15s;
+        }
+        .more-btn:hover { background: var(--accent-soft); }
+
+        .modal { display: none; position: fixed; inset: 0; z-index: 3000; overflow: auto; background: rgba(11,31,68,.45); backdrop-filter: blur(3px); }
+        .modal.open { display: block; }
+        .modal-content { background: #fff; margin: 5% auto; padding: 28px 30px; width: 92%; max-width: 560px; border-radius: 24px; position: relative; box-shadow: 0 24px 60px rgba(11,42,122,.35); }
+        .modal-head { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+        .modal-head .photo, .modal-head .photo-ph { width: 72px; height: 72px; border-radius: 20px; }
+        .modal-head h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--text-main); }
+        .close-btn { position: absolute; top: 12px; right: 20px; font-size: 28px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+        .close-btn:hover { color: var(--accent); }
+        .m-row { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+        .m-row .k { color: var(--text-muted); flex-shrink: 0; }
+        .m-row .v { color: var(--text-main); font-weight: 600; text-align: right; word-break: break-word; }
+        .m-about { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--text-body); background: #f4f9ff; border-radius: 14px; padding: 14px 16px; white-space: pre-wrap; word-break: break-word; }
+        .m-about b { display: block; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--accent); }
+    </style>
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page">
+<div class="admin-layout">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('specialists')}"></aside>
+
+    <div class="main-area">
+        <header th:replace="~{fragments/admin-layout :: adminTopbar('Реестр специалистов')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <p class="subtitle">Специалисты, чьи анкеты прошли проверку. Новые анкеты — в разделе «Заявки специалистов».</p>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-and-filters">
+                    <input type="text" id="spec-search" class="search-input" placeholder="Поиск по ФИО, телефону, email...">
+                    <select id="spec-filter-spec" class="filter-select">
+                        <option value="">Все специализации</option>
+                        <option th:each="sp : ${specializations}" th:value="${sp}" th:text="${sp}"></option>
+                    </select>
+                    <select id="spec-filter-format" class="filter-select">
+                        <option value="">Любая профессия</option>
+                        <option th:each="f : ${formats}" th:value="${f}" th:text="${f}"></option>
+                    </select>
+                </div>
+                <span class="count" id="spec-count" th:text="'Всего: ' + ${#lists.size(specialists)}">Всего: 0</span>
+            </div>
+
+            <div class="table-card">
+                <table id="spec-table">
+                    <thead>
+                    <tr>
+                        <th>Фото</th>
+                        <th>ФИО</th>
+                        <th>Специализация</th>
+                        <th>Профессия</th>
+                        <th>Стаж</th>
+                        <th>Телефон</th>
+                        <th>Email</th>
+                        <th>Диплом</th>
+                        <th>Сайт</th>
+                        <th>Одобрен</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${specialists}" class="spec-row"
+                        th:attr="data-spec=${s.specialization}, data-format=${s.profession}, data-id=${s.id}">
+                        <td>
+                            <img class="photo" th:if="${s.imageUrl != null and !s.imageUrl.isEmpty()}" th:src="${s.imageUrl}" alt="Фото">
+                            <div class="photo-ph" th:unless="${s.imageUrl != null and !s.imageUrl.isEmpty()}"></div>
+                        </td>
+                        <td class="spec-name" th:text="${s.name}">ФИО</td>
+                        <td><span class="tag" th:if="${s.specialization != null and !s.specialization.isEmpty()}" th:text="${s.specialization}">Специализация</span>
+                            <span class="muted" th:unless="${s.specialization != null and !s.specialization.isEmpty()}">—</span></td>
+                        <td><span class="tag age" th:if="${s.profession != null and !s.profession.isEmpty()}" th:text="${s.profession}">Возраст</span>
+                            <span class="muted" th:unless="${s.profession != null and !s.profession.isEmpty()}">—</span></td>
+                        <td><span class="tag fmt" th:if="${s.experience != null and !s.experience.isEmpty()}" th:text="${s.experience}">Формат</span>
+                            <span class="muted" th:unless="${s.experience != null and !s.experience.isEmpty()}">—</span></td>
+                        <td th:text="${s.phone != null and !s.phone.isEmpty() ? s.phone : '—'}">—</td>
+                        <td class="muted" th:text="${s.email != null and !s.email.isEmpty() ? s.email : '—'}">—</td>
+                        <td><a class="link" th:if="${s.diplomaUrl != null and !s.diplomaUrl.isEmpty()}" th:href="${s.diplomaUrl}" target="_blank" rel="noopener">Открыть</a>
+                            <span class="muted" th:unless="${s.diplomaUrl != null and !s.diplomaUrl.isEmpty()}">—</span></td>
+                        <td><a class="link" th:if="${s.website != null and !s.website.isEmpty()}" th:href="${s.website}" target="_blank" rel="noopener">Перейти</a>
+                            <span class="muted" th:unless="${s.website != null and !s.website.isEmpty()}">—</span></td>
+                        <td class="muted" th:text="${s.verifiedAt != null ? #temporals.format(s.verifiedAt, 'dd.MM.yyyy') : '—'}">—</td>
+                        <td><button type="button" class="more-btn js-more">Подробнее</button></td>
+                        <td style="display:none" class="js-about" th:text="${s.about}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(specialists)}" class="empty-row"><td colspan="11">Одобренных специалистов пока нет</td></tr>
+                    <tr id="no-results-row" class="no-results-row" style="display:none;"><td colspan="11">Ничего не найдено</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Подробнее -->
+<div id="specModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" id="specClose">×</span>
+        <div class="modal-head">
+            <div id="m-photo"></div>
+            <div><h3 id="m-name"></h3><span class="tag" id="m-spec"></span></div>
+        </div>
+        <div id="m-rows"></div>
+        <div class="m-about"><b>О себе</b><span id="m-about"></span></div>
+    </div>
+</div>
+
+<script>
+    const rows = [...document.querySelectorAll('#spec-table tbody tr.spec-row')];
+    const q = document.getElementById('spec-search'), fs = document.getElementById('spec-filter-spec'), ff = document.getElementById('spec-filter-format');
+    const total = document.getElementById('spec-count').textContent;
+
+    function applyFilters() {
+        const term = q.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(r => {
+            const ok = (!term || r.textContent.toLowerCase().includes(term))
+                && (!fs.value || (r.dataset.spec || '') === fs.value)
+                && (!ff.value || (r.dataset.format || '') === ff.value);
+            r.style.display = ok ? '' : 'none';
+            if (ok) visible++;
+        });
+        document.getElementById('no-results-row').style.display = (rows.length && visible === 0) ? '' : 'none';
+        document.getElementById('spec-count').textContent = (term || fs.value || ff.value) ? ('Найдено: ' + visible) : total;
+    }
+    q.addEventListener('input', applyFilters); fs.addEventListener('change', applyFilters); ff.addEventListener('change', applyFilters);
+
+    // окно «Подробнее»
+    const modal = document.getElementById('specModal');
+    function row(k, v) { const d = document.createElement('div'); d.className = 'm-row';
+        const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
+        const b = document.createElement('span'); b.className = 'v'; b.textContent = v || '—'; d.append(a, b); return d; }
+    document.querySelectorAll('.js-more').forEach(btn => btn.addEventListener('click', () => {
+        const tr = btn.closest('tr'), c = tr.children;
+        document.getElementById('m-name').textContent = c[1].textContent.trim();
+        document.getElementById('m-spec').textContent = c[2].textContent.trim();
+        const img = c[0].querySelector('img');
+        const ph = document.getElementById('m-photo'); ph.innerHTML = '';
+        if (img) { const i = document.createElement('img'); i.className = 'photo'; i.src = img.src; ph.appendChild(i); }
+        else { const d = document.createElement('div'); d.className = 'photo-ph'; ph.appendChild(d); }
+        const box = document.getElementById('m-rows'); box.innerHTML = '';
+        box.append(row('Профессия', c[3].textContent.trim()), row('Стаж', c[4].textContent.trim()),
+                   row('Телефон', c[5].textContent.trim()), row('Email', c[6].textContent.trim()), row('Одобрен', c[9].textContent.trim()));
+        document.getElementById('m-about').textContent = tr.querySelector('.js-about').textContent.trim() || 'Не указано';
+        modal.classList.add('open');
+    }));
+    document.getElementById('specClose').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('open'); });
+</script>
+</body>
+</html>

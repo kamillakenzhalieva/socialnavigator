@@ -79,6 +79,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const infoPanelPhone = document.getElementById('info-panel-phone');
     const infoPanelDiagnosis = document.getElementById('info-panel-diagnosis');
     const infoPanelAge = document.getElementById('info-panel-age');
+    let currentCardImages = [];
+    let currentCardImageIndex = 0;
     const currentMarkerData = { id: null };
     const categoryMap = {
         educational: 'Образовательные услуги',
@@ -89,19 +91,18 @@ document.addEventListener('DOMContentLoaded', function () {
         commercial: 'Услуги на коммерческой основе'
     };
 
-    // --- Состояние для админ-функций (редактирование карты и карточек) ---
+    // --- Состояние для админ-функций (inline-редактирование карты и карточек) ---
     let isAdmin = false;
     const markersById = {}; // id -> { placemark, data }
     let editModeActive = false;
     let pendingDeleteId = null;
-    let currentCardImages = [];
-    let currentCardImageIndex = 0;
+    // currentCardImages / index may already exist later — declare only if missing
 
     function revealAdminUI() {
         const editModeButton = document.getElementById('admin-edit-mode-button');
         if (editModeButton) editModeButton.style.display = isAdmin ? 'inline-block' : 'none';
         const editBtn = document.getElementById('info-panel-edit-btn');
-        if (editBtn) editBtn.style.display = (isAdmin && currentMarkerData.id) ? 'inline-flex' : 'none';
+        if (editBtn) editBtn.style.display = (isAdmin && currentMarkerData && currentMarkerData.id) ? 'inline-flex' : 'none';
     }
 
     // --- Логика Яндекс.Карт ---
@@ -321,6 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 350);
             });
         }
+    
 
         // ==================== Режим редактирования карты (только для админов) ====================
         const editModeButton = document.getElementById('admin-edit-mode-button');
@@ -539,14 +541,20 @@ document.addEventListener('DOMContentLoaded', function () {
             cropModalConfirmBtn.onclick = function () {
                 if (!cropperInstance) return;
                 const ratio = getCardAspectRatio();
-                const outputWidth = 800;
+                // Меньше размер превью → быстрее toBlob и загрузка на сервер
+                const outputWidth = 640;
                 const outputHeight = Math.round(outputWidth / ratio);
-                cropperInstance.getCroppedCanvas({ width: outputWidth, height: outputHeight }).toBlob(function (blob) {
+                cropperInstance.getCroppedCanvas({
+                    width: outputWidth,
+                    height: outputHeight,
+                    imageSmoothingEnabled: true,
+                    imageSmoothingQuality: 'medium'
+                }).toBlob(function (blob) {
                     if (blob) {
                         markerFormPendingPhotos.push({ original: file, croppedBlob: blob });
                     }
                     processNextInCropQueue();
-                }, 'image/jpeg', 0.9);
+                }, 'image/jpeg', 0.8);
             };
 
             cropModalSkipBtn.onclick = function () {
@@ -740,7 +748,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Заполняет содержимое карточки организации данными (без увеличения счётчика просмотров)
+    // Функция для отображения инфо-панели
     function populateInfoPanelContent(markerData) {
         if (!infoPanel || !markerData) return;
 
@@ -753,10 +761,10 @@ document.addEventListener('DOMContentLoaded', function () {
         infoPanelAge.textContent = markerData.age || '(нет данных)';
 
         const viewCount = markerData.views !== undefined ? markerData.views : 0;
-        document.getElementById('info-panel-views').textContent = viewCount;
+        const viewsEl = document.getElementById('info-panel-views');
+        if (viewsEl) viewsEl.textContent = viewCount;
 
-        // Собираем список фотографий: полные версии (для полноэкранного режима)
-        // и обрезанные версии под размер карточки (для карусели в сайдбаре)
+        // Фото: полные + превью (если превью нет — полные)
         let fullImages = [];
         if (Array.isArray(markerData.imageUrls) && markerData.imageUrls.length) {
             fullImages = markerData.imageUrls.filter(Boolean);
@@ -768,19 +776,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let thumbImages = Array.isArray(markerData.thumbnailUrls) && markerData.thumbnailUrls.length
             ? markerData.thumbnailUrls.filter(Boolean)
-            : fullImages;
-        // На случай рассинхронизации длины — достраиваем недостающие превью полными фото
+            : fullImages.slice();
         if (thumbImages.length < fullImages.length) {
             thumbImages = fullImages.map((url, i) => thumbImages[i] || url);
         }
 
         renderCardCarousel(thumbImages, fullImages, markerData.name, markerData.address);
-
         revealAdminUI();
 
         const sidebar = document.getElementById('sidebar');
         const mainContentElement = document.getElementById('main-content');
-
         if (sidebar && sidebar.classList.contains('active')) {
             sidebar.classList.remove('active');
             if (mainContentElement) mainContentElement.classList.remove('sidebar-active');
@@ -788,24 +793,22 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Функция для отображения инфо-панели
     function showInfoPanel(markerData) {
         if (!infoPanel || !markerData) return;
 
         populateInfoPanelContent(markerData);
 
-        // Отправляем запрос на сервер для увеличения счётчика просмотров
+        // Счётчик просмотров — только при открытии карточки, не при обновлении после редактирования
         if (markerData.id) {
             fetch(`/api/map-points/${markerData.id}/increment-view`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    //'X-CSRF-TOKEN': getCsrfToken()
-                }
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include'
             })
             .then(response => response.json())
             .then(updatedData => {
-                document.getElementById('info-panel-views').textContent = updatedData.views;
+                const el = document.getElementById('info-panel-views');
+                if (el && updatedData && updatedData.views !== undefined) el.textContent = updatedData.views;
             })
             .catch(err => console.error('Ошибка увеличения просмотров:', err));
         }
@@ -818,8 +821,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // thumbImages — обрезанные версии под размер карточки (показываются в карусели)
     // fullImages — полные версии (открываются в полноэкранном режиме)
     function renderCardCarousel(thumbImages, fullImages, name, address) {
-        currentCardImages = thumbImages || [];
-        const fullSizeImages = (fullImages && fullImages.length === currentCardImages.length) ? fullImages : currentCardImages;
+        // Если превью нет — используем полные фото (файлы thumb_* часто отсутствуют на диске)
+        const fulls = (fullImages && fullImages.length) ? fullImages : [];
+        const thumbs = (thumbImages && thumbImages.length) ? thumbImages : [];
+        currentCardImages = (thumbs.length >= fulls.length && thumbs.length) ? thumbs : (fulls.length ? fulls : thumbs);
+        const fullSizeImages = fulls.length ? fulls : currentCardImages;
         currentCardImageIndex = 0;
 
         const emptyPlaceholder = document.querySelector('.info-image-empty');
@@ -841,10 +847,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (emptyPlaceholder) emptyPlaceholder.style.display = 'none';
         carouselImg.style.display = 'block';
+        carouselImg.style.cursor = 'zoom-in';
+        carouselImg.title = 'Нажмите, чтобы открыть полностью';
 
         function showCardImage(index) {
             currentCardImageIndex = (index + currentCardImages.length) % currentCardImages.length;
-            carouselImg.src = currentCardImages[currentCardImageIndex];
+            const thumb = currentCardImages[currentCardImageIndex];
+            const full = fullSizeImages[currentCardImageIndex] || thumb;
+            carouselImg.onerror = function () {
+                if (carouselImg.src !== full && full) {
+                    carouselImg.onerror = null;
+                    carouselImg.src = full;
+                }
+            };
+            carouselImg.src = thumb;
             carouselImg.alt = 'Фото ' + (name || '');
             if (dotsContainer) {
                 dotsContainer.querySelectorAll('.carousel-dot').forEach((dot, i) => {
@@ -936,13 +952,19 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        modal.style.display = 'block';
+        modal.style.setProperty('display', 'block', 'important');
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
         showFullscreenImage(startIndex || 0);
     }
 
     function closeFullscreenViewer() {
         const modal = document.getElementById('imageModal');
-        if (modal) modal.style.display = 'none';
+        if (modal) {
+            modal.style.setProperty('display', 'none', 'important');
+            modal.classList.remove('open');
+        }
+        document.body.style.overflow = '';
     }
 
     const imageModalCloseBtn = document.getElementById('image-modal-close-btn');
@@ -957,18 +979,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const modal = document.getElementById('imageModal');
         if (modal && event.target === modal) {
             modal.style.display = 'none';
-        }
-        const markerFormModalEl = document.getElementById('markerFormModal');
-        if (markerFormModalEl && event.target === markerFormModalEl) {
-            markerFormModalEl.style.display = 'none';
-        }
-        const markerActionModalEl = document.getElementById('markerActionModal');
-        if (markerActionModalEl && event.target === markerActionModalEl) {
-            markerActionModalEl.style.display = 'none';
-        }
-        const confirmDeleteModalEl = document.getElementById('confirmDeleteModal');
-        if (confirmDeleteModalEl && event.target === confirmDeleteModalEl) {
-            confirmDeleteModalEl.style.display = 'none';
         }
     });
 
@@ -1228,134 +1238,4 @@ document.addEventListener('DOMContentLoaded', function () {
         reviewsList.prepend(reviewItem);
     }
 
-    // --- Логика чат-бота ---
-    const chatbotContainer = document.getElementById('chatbot-container');
-    const chatbotToggle = document.querySelector('.chatbot-toggle');
-    const chatbotClose = document.querySelector('.chatbot-close');
-    const chatbotWindow = document.querySelector('.chatbot-window');
-    const chatbotSend = document.getElementById('chatbot-send');
-    const chatbotText = document.getElementById('chatbot-text');
-    const chatbotMessages = document.getElementById('chatbot-messages');
-
-    if (chatbotToggle && chatbotClose && chatbotWindow) {
-        chatbotToggle.addEventListener('click', () => {
-            chatbotWindow.classList.toggle('active');
-        });
-
-        chatbotClose.addEventListener('click', () => {
-            chatbotWindow.classList.remove('active');
-        });
-
-        chatbotSend.addEventListener('click', () => {
-            const messageText = chatbotText.value.trim();
-            if (!messageText) {
-                showNotification('Пожалуйста, введите сообщение', 'error');
-                return;
-            }
-
-            if (messageText.length > 500) {
-                showNotification('Сообщение не должно превышать 500 символов', 'error');
-                return;
-            }
-
-            fetch('/check-auth')
-                .then(response => {
-                    if (!response.ok) throw new Error('Auth check failed');
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.authenticated) {
-                        sendChatMessage(messageText, data.userId);
-                    } else {
-                        showNotification('Для отправки сообщения необходимо войти в систему', 'error');
-                        window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
-                    }
-                })
-                .catch(error => {
-                    console.error('Auth check error:', error);
-                    showNotification('Ошибка проверки авторизации', 'error');
-                });
-        });
-        
-        function sendChatMessage(text, userId) {
-            const messageData = {
-                text: text,
-                userId: userId,
-                timestamp: new Date().toISOString()
-            };
-
-            fetch('/api/chat/messages', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                    // Убираем 'X-CSRF-TOKEN': getCsrfToken(), так как CSRF-защита отключена для этого эндпоинта
-                },
-                body: JSON.stringify(messageData),
-                credentials: 'include' // Убедимся, что куки (например, JSESSIONID) отправляются для аутентификации
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        return response.json().then(err => {
-                            throw new Error(err.message || `Failed to send message: ${response.statusText}`);
-                        });
-                    }
-                    return response.json();
-                })
-                .then(message => {
-                    addChatMessageToUI('user', message.text, message.timestamp);
-                    chatbotText.value = '';
-                    showNotification('Сообщение отправлено!', 'success');
-                    pollAdminResponses(message.id);
-                })
-                .catch(error => {
-                    console.error('Error sending message:', error);
-                    showNotification(error.message || 'Ошибка при отправке сообщения', 'error');
-                });
-        }
-
-        function addChatMessageToUI(sender, text, timestamp) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `chatbot-message ${sender}`;
-            messageDiv.textContent = text;
-
-            const formattedDate = new Date(timestamp).toLocaleString('ru-RU', {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            const timeSpan = document.createElement('span');
-            timeSpan.className = 'chatbot-message-time';
-            timeSpan.textContent = formattedDate;
-            timeSpan.style.fontSize = '12px';
-            timeSpan.style.color = '#868e96';
-            timeSpan.style.display = 'block';
-            timeSpan.style.marginTop = '5px';
-
-            messageDiv.appendChild(timeSpan);
-            chatbotMessages.appendChild(messageDiv);
-            chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
-        }
-
-        function pollAdminResponses(messageId) {
-            const interval = setInterval(() => {
-                fetch(`/api/chat/messages/${messageId}/responses`)
-                    .then(response => {
-                        if (!response.ok) throw new Error('Failed to fetch responses');
-                        return response.json();
-                    })
-                    .then(responses => {
-                        responses.forEach(response => {
-                            addChatMessageToUI('admin', response.text, response.timestamp);
-                        });
-                        if (responses.length > 0) {
-                            clearInterval(interval);
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error polling responses:', error);
-                    });
-            }, 5000);
-        }
-    }
 });

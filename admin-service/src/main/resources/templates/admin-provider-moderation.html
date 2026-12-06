@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${pageTitle} + ' — Админ-панель'">Модерация — Админ-панель</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <style>
+        .mod-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+        .mod-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+        .mod-tab {
+            border: none; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 700;
+            padding: 9px 16px; border-radius: 999px; background: #fff; color: var(--accent);
+            box-shadow: inset 0 0 0 1.5px var(--border-soft); transition: background .15s, color .15s;
+        }
+        .mod-tab:hover { background: var(--accent-soft); }
+        .mod-tab.active { background: var(--accent); color: #fff; box-shadow: none; }
+        .mod-tools { display: flex; gap: 10px; align-items: center; }
+        .mod-search { width: 260px; max-width: 100%; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--border-soft); font: inherit; font-size: 14px; background: #fff; }
+        .mod-search:focus { outline: none; border-color: var(--accent); }
+        .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+        .mod-card {
+            background: #fff; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+            box-shadow: 0 6px 24px rgba(31,91,255,.08); border: 1px solid var(--border-soft);
+        }
+        .mod-card:hover { box-shadow: 0 14px 34px rgba(31,91,255,.18); }
+        .mod-card h3 { margin: 0; font-size: 17px; font-weight: 800; color: var(--text-main); word-break: break-word; }
+        .mod-meta { font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px; }
+        .mod-meta b { color: var(--text-main); font-weight: 600; }
+        .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+        .badge.PENDING { background: #fff4d6; color: #9a6b00; }
+        .badge.VERIFIED { background: #dcf7e6; color: #17703a; }
+        .badge.REJECTED { background: #ffe3e5; color: #b4232a; }
+        .badge.draft { background: #eceff6; color: #5b6784; }
+        .row-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+        .mod-btn {
+            display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 999px;
+            font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; border: none; white-space: nowrap;
+        }
+        .mod-btn[disabled] { opacity: .55; cursor: default; }
+        .mod-btn.primary { background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1); color: #fff; box-shadow: 0 6px 16px rgba(31,91,255,.28); }
+        .mod-btn.ghost { background: #fff; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+        .mod-btn.danger { background: #fff; color: #b4232a; box-shadow: inset 0 0 0 1.5px #e58a8f; }
+        .mod-empty { grid-column: 1 / -1; background: rgba(255,255,255,.75); border: 2px dashed #bcd3ff; border-radius: 22px; padding: 46px 22px; text-align: center; color: var(--text-muted); }
+        .mod-empty strong { display: block; color: var(--text-main); font-size: 18px; margin-bottom: 6px; }
+        .mod-error { background: #ffe9ea; color: #b4232a; border: 1px solid #ffc4c7; border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(13,31,79,.55); backdrop-filter: blur(3px); z-index: 2000; overflow-y: auto; }
+        .modal.open { display: flex; align-items: flex-start; justify-content: center; padding: 30px 12px; }
+        .modal-content { background: #fff; border-radius: 24px; padding: 26px 28px; max-width: 760px; width: 100%; box-shadow: 0 20px 50px rgba(13,31,79,.35); position: relative; }
+        .modal-content.small { max-width: 520px; margin-top: 12vh; }
+        .modal-close { position: absolute; top: 14px; right: 18px; border: none; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--text-muted); }
+        .modal-content h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: var(--text-main); padding-right: 30px; word-break: break-word; }
+        .modal-content h3 { margin: 22px 0 10px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--text-muted); }
+        .kv { display: grid; grid-template-columns: 190px 1fr; gap: 8px 14px; font-size: 14px; }
+        .kv .k { color: var(--text-muted); }
+        .kv .v { color: var(--text-main); font-weight: 600; word-break: break-word; white-space: pre-wrap; }
+        .doc-list { display: flex; flex-direction: column; gap: 8px; }
+        .doc-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; padding: 10px 14px; border: 1px solid var(--border-soft); border-radius: 14px; background: #f4f9ff; font-size: 13.5px; }
+        .doc-item .t { font-weight: 700; color: var(--text-main); word-break: break-word; }
+        .doc-item .s { color: var(--text-muted); font-size: 12.5px; }
+        .doc-item a { font-weight: 700; color: var(--accent); text-decoration: none; }
+        .doc-item a:hover { text-decoration: underline; }
+        .reject-note { background: #fff1f2; border: 1px solid #ffc4c7; border-radius: 14px; padding: 12px 14px; font-size: 14px; color: #8f1d24; margin-top: 12px; white-space: pre-wrap; word-break: break-word; }
+        .marker-photo { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
+        .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+        .action-error { margin-top: 14px; }
+        textarea.reason { width: 100%; min-height: 120px; padding: 12px 14px; border: 1.5px solid var(--border-soft); border-radius: 14px; font: inherit; font-size: 14px; background: #f4f9ff; resize: vertical; box-sizing: border-box; }
+        textarea.reason:focus { outline: none; border-color: var(--accent); background: #fff; }
+        .counter { text-align: right; font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
+        .counter.over { color: #b4232a; font-weight: 700; }
+        #toast.toast {
+            position: fixed !important; top: 20px !important; bottom: auto !important; left: 50% !important;
+            transform: translateX(-50%) !important; padding: 13px 22px; border-radius: 999px;
+            font-weight: 600; font-size: 14px; box-shadow: 0 8px 24px rgba(13,31,79,.18);
+            z-index: 10050 !important; max-width: 85%; pointer-events: auto;
+        }
+        #toast.toast[hidden] { display: none !important; }
+        #toast.toast.success { background: #e3f6ff; color: #0a6a9c; border: 1px solid #a8e0ff; }
+        #toast.toast.error { background: #ffe9ea; color: #b4232a; border: 1px solid #ffc4c7; }
+        /* глобальный стек тоже всегда сверху */
+        .toast-stack { top: 18px !important; bottom: auto !important; }
+        @media (max-width: 640px) { .kv { grid-template-columns: 1fr; } .kv .k { margin-top: 6px; } }
+    
+        /* Карточки заявок в стиле старой модерации (main) */
+        .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+        .mod-card, .app-card {
+            background: #fff; border-radius: 22px; padding: 20px;
+            display: flex; flex-direction: column; gap: 14px;
+            box-shadow: 0 6px 24px rgba(31,91,255,.08);
+            border: 1px solid var(--border-soft);
+            transition: transform .18s, box-shadow .18s;
+        }
+        .mod-card:hover, .app-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(31,91,255,.20); }
+        .ac-header { display: flex; flex-direction: column; gap: 4px; }
+        .ac-submitter {
+            font-size: 12px; color: var(--text-muted);
+            font-weight: 600; letter-spacing: .3px; text-transform: uppercase;
+        }
+        .ac-submitter b { color: var(--accent); font-weight: 700; text-transform: none; letter-spacing: 0; }
+        .ac-title { font-size: 17px; font-weight: 800; color: var(--text-main); line-height: 1.25; word-break: break-word; margin: 0; }
+        .ac-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ac-tag {
+            font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px;
+            background: var(--accent-soft); color: #4a6199;
+        }
+        .ac-tag.cat { background: #e4edff; color: #1f5bff; }
+        .ac-tag.age { background: #ece8ff; color: #5a3fe0; }
+        .ac-tag.muted { background: #f0f2f7; color: #8a94a8; }
+        .ac-photo {
+            width: 100%; height: 180px; border-radius: 14px; overflow: hidden; background: #f4f9ff;
+        }
+        .ac-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .ac-photo-placeholder {
+            width: 100%; height: 180px; border: 2px dashed #bcd3ff; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            background: #f4f9ff; color: #7ba0ff; font-weight: 700; font-size: 14px; letter-spacing: .5px;
+        }
+        .ac-info { display: flex; flex-direction: column; gap: 8px; }
+        .ac-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+        .ac-row .k { color: var(--text-muted); flex-shrink: 0; }
+        .ac-row .v { color: var(--text-main); font-weight: 600; text-align: right; word-break: break-word; }
+        .ac-actions {
+            display: flex; gap: 8px; flex-wrap: wrap;
+            border-top: 1px solid var(--border-soft);
+            padding-top: 14px; margin-top: auto;
+        }
+        .ac-actions .mod-btn { flex: 1 1 auto; }
+
+    
+        .ac-links { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ac-link-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700;
+            cursor: pointer; border: 1.5px solid var(--border-soft); background: #fff; color: var(--accent);
+            text-decoration: none;
+        }
+        .ac-link-btn:hover { background: var(--accent-soft); }
+        .doc-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .doc-row-actions a, .doc-row-actions button {
+            font: inherit; font-size: 13px; font-weight: 700; color: var(--accent);
+            background: none; border: none; cursor: pointer; padding: 0; text-decoration: none;
+        }
+        .doc-row-actions button:hover, .doc-row-actions a:hover { text-decoration: underline; }
+        #docModal .modal-content { max-width: 920px; width: min(920px, 96vw); }
+        .doc-viewer {
+            width: 100%; min-height: 70vh; max-height: 78vh; border: 0; border-radius: 12px;
+            background: #f4f7ff;
+        }
+        .doc-viewer-img {
+            display: block; max-width: 100%; max-height: 78vh; margin: 0 auto;
+            border-radius: 12px;
+        }
+        .doc-viewer-fallback { padding: 24px; text-align: center; color: var(--text-muted); }
+    </style>
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page" th:attr="data-kind=${kind}">
+<div class="admin-layout">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar(${active})}"></aside>
+
+    <div class="main-area">
+        <header th:replace="~{fragments/admin-layout :: adminTopbar(${pageTitle})}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <p class="subtitle" th:text="${pageSubtitle}">Анкеты, поданные пользователями.</p>
+            </div>
+
+            <div class="mod-toolbar">
+                <div class="mod-tabs" id="mod-tabs">
+                    <button type="button" class="mod-tab active" data-status="PENDING">На проверке</button>
+                    <button type="button" class="mod-tab" data-status="VERIFIED">Одобренные</button>
+                    <button type="button" class="mod-tab" data-status="REJECTED">Отклонённые</button>
+                    <button type="button" class="mod-tab" data-status="ALL">Все</button>
+                </div>
+                <div class="mod-tools">
+                    <input type="search" id="mod-search" class="mod-search" placeholder="Поиск по названию, ФИО, email...">
+                    <button type="button" class="mod-btn ghost" id="mod-refresh">Обновить</button>
+                </div>
+            </div>
+
+            <div id="mod-error" class="mod-error" hidden></div>
+            <div id="mod-list" class="mod-grid"></div>
+        </main>
+    </div>
+</div>
+
+<!-- Карточка заявки -->
+<div id="detailModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+        <button type="button" class="modal-close" id="detailClose" aria-label="Закрыть">&times;</button>
+        <div id="detailBody"></div>
+        <div id="detailError" class="mod-error action-error" hidden></div>
+        <div class="modal-actions" id="detailActions"></div>
+    </div>
+</div>
+
+<!-- Подтверждение одобрения -->
+<div id="approveModal" class="modal" aria-hidden="true">
+    <div class="modal-content small">
+        <h2>Одобрить профиль?</h2>
+        <p id="approveText" style="color: var(--text-muted); font-size: 14px;"></p>
+        <div id="approveError" class="mod-error action-error" hidden></div>
+        <div class="modal-actions">
+            <button type="button" class="mod-btn ghost" id="approveCancel">Отмена</button>
+            <button type="button" class="mod-btn primary" id="approveOk">Одобрить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Отклонение с причиной -->
+<div id="docModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+        <button type="button" class="modal-close" id="docClose" aria-label="Закрыть">&times;</button>
+        <h2 id="docTitle">Документ</h2>
+        <div id="docBody"></div>
+        <div class="modal-actions">
+            <a id="docDownload" class="mod-btn ghost" href="#" download style="text-decoration:none;display:inline-flex;align-items:center;">Скачать</a>
+            <button type="button" class="mod-btn primary" id="docCloseBtn">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<div id="rejectModal" class="modal" aria-hidden="true">
+    <div class="modal-content small">
+        <h2>Отклонить профиль</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Причина обязательна: пользователь увидит её в личном кабинете.</p>
+        <textarea id="rejectReason" class="reason" maxlength="1500" placeholder="Например: приложите читаемую копию диплома"></textarea>
+        <div class="counter" id="rejectCounter">0 / 1000</div>
+        <div id="rejectError" class="mod-error action-error" hidden></div>
+        <div class="modal-actions">
+            <button type="button" class="mod-btn ghost" id="rejectCancel">Отмена</button>
+            <button type="button" class="mod-btn danger" id="rejectOk">Отклонить</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script th:src="@{/admin-assets/js/toast.js}"></script>
+
+<script th:inline="none">
+(function () {
+    'use strict';
+
+    // REST API верификации основного сервиса. Запросы идут на тот же origin (через шлюз), поэтому
+    // работают cookie SESSION и CSRF без CORS.
+    var BASE = '/api/admin/verifications';
+    var KIND = document.body.getAttribute('data-kind'); // ORGANIZATION | SPECIALIST
+    var STATUS = { PENDING: 'На проверке', VERIFIED: 'Одобрена', REJECTED: 'Отклонена' };
+    var DOC = { DIPLOMA: 'Диплом', CERTIFICATE: 'Сертификат', LICENSE: 'Лицензия', OTHER: 'Другой документ' };
+    var REASON_MAX = 1000;
+
+    var state = { status: 'PENDING', items: [], counts: null, search: '', current: null, busy: false };
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    // ---------- утилиты ----------
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined && text !== null) e.textContent = text;
+        return e;
+    }
+    function fmtDate(s) {
+        // LocalDateTime без зоны: показываем как есть, без пересчёта в UTC
+        if (!s) return '—';
+        var d = new Date(s);
+        return isNaN(d.getTime()) ? String(s) : d.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+    }
+    function fmtSize(n) {
+        if (n === null || n === undefined) return '';
+        if (n < 1024) return n + ' Б';
+        if (n < 1048576) return (n / 1024).toFixed(1) + ' КБ';
+        return (n / 1048576).toFixed(1) + ' МБ';
+    }
+    function title(p) { return p.displayName || p.fullName || p.legalName || ('Профиль №' + p.profileId); }
+    function safeUrl(u, prefixes) {
+        if (typeof u !== 'string') return null;
+        for (var i = 0; i < prefixes.length; i++) if (u.indexOf(prefixes[i]) === 0) return u;
+        return null;
+    }
+    var toastTimer = null;
+    function toast(msg, type) {
+        type = type === 'error' ? 'error' : 'success';
+        if (window.Toast && typeof window.Toast.show === 'function') {
+            window.Toast.show(msg, type, 4500);
+            return;
+        }
+        var t = $('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.className = 'toast ' + type;
+        t.hidden = false;
+        t.style.display = '';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            t.hidden = true;
+            t.style.display = 'none';
+        }, 4200);
+    }
+    function showBox(id, msg) {
+        var b = $(id);
+        if (!msg) { b.hidden = true; b.textContent = ''; return; }
+        b.textContent = msg;
+        b.hidden = false;
+    }
+
+    // ---------- API ----------
+    function ApiError(status, code, message) {
+        this.status = status; this.code = code; this.message = message;
+    }
+
+    function api(path, opts) {
+        opts = opts || {};
+        var headers = { 'Accept': 'application/json' };
+        if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];
+        return fetch(BASE + path, { method: opts.method || 'GET', headers: headers, body: opts.body, credentials: 'same-origin' })
+            .catch(function () {
+                throw new ApiError(0, 'NETWORK', 'Нет связи с сервером. Проверьте подключение и повторите.');
+            })
+            .then(function (res) {
+                var ct = res.headers.get('content-type') || '';
+                var parse = ct.indexOf('application/json') >= 0 ? res.json().catch(function () { return null; }) : Promise.resolve(null);
+                return parse.then(function (body) {
+                    if (res.ok) return body;
+                    var code = body && body.code ? body.code : '';
+                    var msg = body && body.message ? body.message : '';
+                    if (res.status === 401) {
+                        window.location.href = '/login';
+                        throw new ApiError(401, 'UNAUTHORIZED', 'Требуется вход администратора.');
+                    }
+                    if (!body && (res.status === 403 || res.status === 404)) {
+                        msg = 'Не удаётся обратиться к API верификации. Откройте админку через общий адрес сайта (шлюз, http://localhost:8080), а не напрямую по порту сервиса.';
+                    } else if (res.status === 400) {
+                        msg = msg || 'Некорректный запрос.';
+                    } else if (res.status === 403) {
+                        msg = code === 'CSRF_INVALID' ? 'Токен безопасности устарел. Повторите действие.' : 'Недостаточно прав: нужна роль администратора.';
+                    } else if (res.status === 404) {
+                        msg = msg || 'Не найдено: возможно, запись уже удалена.';
+                    } else if (res.status >= 500) {
+                        msg = 'Ошибка сервера. Попробуйте позже.';
+                    } else {
+                        msg = msg || ('Ошибка ' + res.status);
+                    }
+                    throw new ApiError(res.status, code || ('HTTP_' + res.status), msg);
+                });
+            });
+    }
+
+    // POST: перед каждым запросом берём свежий CSRF-токен; при CSRF_INVALID повторяем один раз
+    function post(path, bodyObj, retried) {
+        return api('/csrf').then(function (t) {
+            var headers = { 'Content-Type': 'application/json' };
+            headers[t.headerName] = t.token;
+            return api(path, { method: 'POST', headers: headers, body: bodyObj === undefined ? undefined : JSON.stringify(bodyObj) });
+        }).catch(function (e) {
+            if (e instanceof ApiError && e.code === 'CSRF_INVALID' && !retried) return post(path, bodyObj, true);
+            throw e;
+        });
+    }
+
+    // ---------- список ----------
+    function ofKind(items) { return (items || []).filter(function (i) { return i.type === KIND; }); }
+
+    function loadList() {
+        showBox('mod-error', '');
+        var listP = api(state.status === 'ALL' ? '' : '?status=' + encodeURIComponent(state.status));
+        var allP = state.status === 'ALL' ? listP : api('');
+        return Promise.all([listP, allP]).then(function (r) {
+            state.items = ofKind(r[0].items);
+            var c = { PENDING: 0, VERIFIED: 0, REJECTED: 0, ALL: 0 };
+            ofKind(r[1].items).forEach(function (i) { c[i.verificationStatus] = (c[i.verificationStatus] || 0) + 1; c.ALL++; });
+            state.counts = c;
+            renderTabs();
+            renderList();
+        }).catch(function (e) {
+            state.items = [];
+            renderList();
+            showBox('mod-error', e.message || 'Не удалось загрузить список.');
+        });
+    }
+
+    function renderTabs() {
+        var tabs = $('mod-tabs').querySelectorAll('.mod-tab');
+        var labels = { PENDING: 'На проверке', VERIFIED: 'Одобренные', REJECTED: 'Отклонённые', ALL: 'Все' };
+        for (var i = 0; i < tabs.length; i++) {
+            var s = tabs[i].getAttribute('data-status');
+            var n = state.counts ? state.counts[s] : null;
+            tabs[i].textContent = labels[s] + (n === null || n === undefined ? '' : ' (' + n + ')');
+            tabs[i].classList.toggle('active', s === state.status);
+        }
+    }
+
+    function renderList() {
+        var box = $('mod-list');
+        box.textContent = '';
+        var term = state.search.trim().toLowerCase();
+        var items = state.items.filter(function (p) {
+            if (!term) return true;
+            return [title(p), p.userName, p.userEmail].join(' ').toLowerCase().indexOf(term) >= 0;
+        });
+        if (!items.length) {
+            var empty = el('div', 'mod-empty');
+            empty.appendChild(el('strong', null, 'Здесь пока пусто'));
+            empty.appendChild(document.createTextNode(term ? 'По вашему запросу ничего не найдено.' : 'Анкет с таким статусом нет.'));
+            box.appendChild(empty);
+            return;
+        }
+        items.forEach(function (p) { box.appendChild(card(p)); });
+    }
+
+    function card(p) {
+        var c = el('div', 'mod-card app-card');
+
+        // шапка: кто подал + название
+        var head = el('div', 'ac-header');
+        var sub = el('div', 'ac-submitter');
+        sub.appendChild(document.createTextNode('Подал(а): '));
+        sub.appendChild(el('b', null, p.userName || '—'));
+        if (p.userEmail) sub.appendChild(document.createTextNode(' · ' + p.userEmail));
+        head.appendChild(sub);
+        head.appendChild(el('h3', 'ac-title', title(p)));
+        c.appendChild(head);
+
+        // статусы
+        var badges = el('div', 'row-badges');
+        badges.appendChild(el('span', 'badge ' + p.verificationStatus, STATUS[p.verificationStatus] || p.verificationStatus));
+        badges.appendChild(el('span', 'badge draft', p.type === 'ORGANIZATION' ? 'Организация' : 'Специалист'));
+        if (!p.submittedAt && p.verificationStatus === 'PENDING') {
+            badges.appendChild(el('span', 'badge draft', 'Не подана (черновик)'));
+        }
+        c.appendChild(badges);
+
+        // теги услуги и возраста (пока дефолтные, если в анкете пусто)
+        var tags = el('div', 'ac-tags');
+        var cat = (p.diagnosis && String(p.diagnosis).trim()) ? String(p.diagnosis).trim() : 'Услуга не указана';
+        var age = (p.age && String(p.age).trim()) ? String(p.age).trim() : 'Возраст не указан';
+        tags.appendChild(el('span', 'ac-tag cat' + (p.diagnosis ? '' : ' muted'), cat));
+        tags.appendChild(el('span', 'ac-tag age' + (p.age ? '' : ' muted'), age));
+        c.appendChild(tags);
+
+        // фото
+        var imgUrl = safeUrl(p.imageUrl, ['/uploads/', 'https://', 'http://']);
+        if (!imgUrl && p.imageUrls && p.imageUrls.length) {
+            imgUrl = safeUrl(p.imageUrls[0], ['/uploads/', 'https://', 'http://']);
+        }
+        if (imgUrl) {
+            var ph = el('div', 'ac-photo');
+            var img = document.createElement('img');
+            img.src = imgUrl;
+            img.alt = title(p);
+            img.loading = 'lazy';
+            img.onerror = function () {
+                ph.className = 'ac-photo-placeholder';
+                ph.textContent = 'Фото';
+                ph.removeChild(img);
+            };
+            ph.appendChild(img);
+            c.appendChild(ph);
+        } else {
+            c.appendChild(el('div', 'ac-photo-placeholder', 'Фото'));
+        }
+
+        // краткая инфа
+        var info = el('div', 'ac-info');
+        function row(k, v) {
+            if (v == null || String(v).trim() === '') return;
+            var r = el('div', 'ac-row');
+            r.appendChild(el('span', 'k', k));
+            r.appendChild(el('span', 'v', String(v)));
+            info.appendChild(r);
+        }
+        row('Адрес:', p.address);
+        row('Телефон:', p.phone);
+        row('Email:', p.email);
+        row('Подана:', fmtDate(p.submittedAt));
+        row('Документов:', String(p.documentCount || 0));
+        c.appendChild(info);
+
+        if (p.verificationStatus === 'REJECTED' && p.rejectReason) {
+            var rn = el('div', 'reject-note');
+            rn.appendChild(el('b', null, 'Причина отклонения: '));
+            rn.appendChild(document.createTextNode(p.rejectReason));
+            c.appendChild(rn);
+        }
+
+        // ссылки: лендинг / сайт
+        var links = el('div', 'ac-links');
+        if (p.landingUrl) {
+            var land = el('a', 'ac-link-btn', 'Открыть лендинг');
+            land.href = p.landingUrl;
+            land.target = '_blank';
+            land.rel = 'noopener';
+            links.appendChild(land);
+        } else if (p.website) {
+            var site = el('a', 'ac-link-btn', 'Открыть сайт');
+            var wh = String(p.website);
+            site.href = /^https?:\/\//i.test(wh) ? wh : ('https://' + wh);
+            site.target = '_blank';
+            site.rel = 'noopener';
+            links.appendChild(site);
+        }
+        var docs = p.documents || [];
+        if (docs.length) {
+            docs.slice(0, 3).forEach(function (d, idx) {
+                var btn = el('button', 'ac-link-btn', docs.length === 1 ? 'Открыть документ' : ('Документ ' + (idx + 1)));
+                btn.type = 'button';
+                btn.addEventListener('click', function () { openDocumentPreview(d); });
+                links.appendChild(btn);
+            });
+            if (docs.length > 3) {
+                var more = el('span', 'ac-tag muted', '+' + (docs.length - 3) + ' док.');
+                links.appendChild(more);
+            }
+        }
+        if (links.childNodes.length) c.appendChild(links);
+
+        // действия
+        var actions = el('div', 'ac-actions');
+        var open = el('button', 'mod-btn ghost', 'Открыть карточку');
+        open.type = 'button';
+        open.addEventListener('click', function () { openDetail(p.profileId); });
+        actions.appendChild(open);
+        if (p.verificationStatus === 'PENDING') {
+            var ap = el('button', 'mod-btn primary', 'Одобрить');
+            ap.type = 'button';
+            ap.addEventListener('click', function () {
+                state.current = p;
+                openApprove();
+            });
+            actions.appendChild(ap);
+            var rj = el('button', 'mod-btn danger', 'Отклонить');
+            rj.type = 'button';
+            rj.addEventListener('click', function () {
+                state.current = p;
+                openReject();
+            });
+            actions.appendChild(rj);
+        }
+        c.appendChild(actions);
+        return c;
+    }
+
+    // ---------- карточка заявки ----------
+    function kv(parent, k, v) {
+        parent.appendChild(el('div', 'k', k));
+        parent.appendChild(el('div', 'v', v === null || v === undefined || v === '' ? '—' : String(v)));
+    }
+
+    function openDetail(id) {
+        showBox('detailError', '');
+        api('/' + encodeURIComponent(id)).then(function (p) {
+            state.current = p;
+            renderDetail();
+            openModal('detailModal');
+        }).catch(function (e) {
+            toast(e.message, 'error');
+            if (e.status === 404) loadList();
+        });
+    }
+
+    function renderDetail() {
+        var p = state.current;
+        var body = $('detailBody');
+        body.textContent = '';
+        body.appendChild(el('h2', null, title(p)));
+        var badges = el('div', 'row-badges');
+        badges.appendChild(el('span', 'badge ' + p.verificationStatus, STATUS[p.verificationStatus] || p.verificationStatus));
+        badges.appendChild(el('span', 'badge draft', p.type === 'ORGANIZATION' ? 'Организация' : 'Специалист'));
+        if (!p.submittedAt && p.verificationStatus === 'PENDING') badges.appendChild(el('span', 'badge draft', 'Не подана (черновик)'));
+        body.appendChild(badges);
+
+        if (p.verificationStatus === 'REJECTED' && p.rejectReason) {
+            var rn = el('div', 'reject-note');
+            rn.appendChild(el('b', null, 'Причина отклонения: '));
+            rn.appendChild(document.createTextNode(p.rejectReason));
+            body.appendChild(rn);
+        }
+
+        body.appendChild(el('h3', null, 'Заявитель и статус'));
+        var g1 = el('div', 'kv');
+        kv(g1, 'Пользователь', (p.userName || '—') + ' (id ' + p.userId + ')');
+        kv(g1, 'Email аккаунта', p.userEmail);
+        kv(g1, 'Подана', fmtDate(p.submittedAt));
+        kv(g1, 'Решение принято', fmtDate(p.verifiedAt));
+        kv(g1, 'Администратор (id)', p.verifiedBy);
+        kv(g1, 'Обновлена', fmtDate(p.updatedAt));
+        kv(g1, 'Создана', fmtDate(p.createdAt));
+        body.appendChild(g1);
+
+        body.appendChild(el('h3', null, p.type === 'ORGANIZATION' ? 'Данные организации' : 'Данные специалиста'));
+        var g2 = el('div', 'kv');
+        kv(g2, 'Отображаемое название', p.displayName);
+        if (p.type === 'ORGANIZATION') {
+            kv(g2, 'Юридическое лицо', p.legalName);
+            kv(g2, 'ИНН', p.inn);
+            kv(g2, 'ОГРН', p.ogrn);
+            kv(g2, 'Юридический адрес', p.legalAddress);
+            kv(g2, 'Контактное лицо', p.contactPerson);
+        } else {
+            kv(g2, 'ФИО', p.fullName);
+            kv(g2, 'Профессия', p.profession);
+            kv(g2, 'Специализация', p.specialization);
+            kv(g2, 'Стаж (лет)', p.experienceYears);
+            kv(g2, 'Образование', p.education);
+        }
+        kv(g2, 'Телефон', p.contactPhone);
+        kv(g2, 'Email для связи', p.contactEmail);
+        kv(g2, 'Сайт', p.website);
+        kv(g2, 'Описание', p.description);
+        body.appendChild(g2);
+
+        body.appendChild(el('h3', null, 'Точка на карте'));
+        if (p.marker) {
+            var m = p.marker;
+            var img = safeUrl(m.imageUrl, ['/uploads/', 'https://', 'http://']);
+            if (img) { var im = el('img', 'marker-photo'); im.src = img; im.alt = 'Фото точки'; body.appendChild(im); }
+            var g3 = el('div', 'kv');
+            kv(g3, 'Название', m.name);
+            kv(g3, 'Адрес', m.address);
+            kv(g3, 'Координаты', (m.latitude !== null && m.longitude !== null) ? (m.latitude + ', ' + m.longitude) : null);
+            kv(g3, 'Категория', m.diagnosis);
+            kv(g3, 'Возраст', m.age);
+            kv(g3, 'Телефон', m.phone);
+            kv(g3, 'Email', m.email);
+            kv(g3, 'Просмотров', m.views);
+            kv(g3, 'Опубликована на карте', m.published ? 'Да' : 'Нет');
+            kv(g3, 'Создана поставщиком', m.createdByProvider ? 'Да' : 'Нет (точка администратора)');
+            body.appendChild(g3);
+        } else {
+            body.appendChild(el('div', 'kv v', 'Точка на карте не создана.'));
+        }
+
+        body.appendChild(el('h3', null, 'Документы (' + (p.documents ? p.documents.length : 0) + ')'));
+        var docs = p.documents || [];
+        if (!docs.length) {
+            body.appendChild(el('div', 'kv v', 'Документы не загружены.'));
+        } else {
+            var list = el('div', 'doc-list');
+            docs.forEach(function (d) {
+                var row = el('div', 'doc-row');
+                var left = el('div');
+                left.appendChild(el('strong', null, d.title || d.docType || 'Документ'));
+                left.appendChild(document.createTextNode(' · ' + (d.originalFilename || '') + (d.sizeBytes ? ' · ' + Math.round(d.sizeBytes / 1024) + ' КБ' : '')));
+                row.appendChild(left);
+                var actions = el('div', 'doc-row-actions');
+                var url = safeUrl(d.downloadUrl, [BASE + '/documents/', '/api/admin/verifications/documents/']);
+                if (url) {
+                    var view = el('button', null, 'Открыть');
+                    view.type = 'button';
+                    view.addEventListener('click', function () { openDocumentPreview(d); });
+                    actions.appendChild(view);
+                    var a = el('a', null, 'Скачать');
+                    a.href = url;
+                    a.setAttribute('download', d.originalFilename || '');
+                    actions.appendChild(a);
+                }
+                row.appendChild(actions);
+                list.appendChild(row);
+            });
+            body.appendChild(list);
+        }
+
+        var actions = $('detailActions');
+        actions.textContent = '';
+        var close = el('button', 'mod-btn ghost', 'Закрыть'); close.type = 'button';
+        close.addEventListener('click', function () { closeModal('detailModal'); });
+        actions.appendChild(close);
+        if (p.verificationStatus !== 'REJECTED') {
+            var rej = el('button', 'mod-btn danger', 'Отклонить'); rej.type = 'button';
+            rej.addEventListener('click', openReject);
+            actions.appendChild(rej);
+        }
+        if (p.verificationStatus !== 'VERIFIED') {
+            var ok = el('button', 'mod-btn primary', 'Одобрить'); ok.type = 'button';
+            ok.addEventListener('click', openApprove);
+            actions.appendChild(ok);
+        }
+    }
+
+    // ---------- решения ----------
+    function openApprove() {
+        showBox('approveError', '');
+        $('approveText').textContent = 'Профиль «' + title(state.current) + '» получит статус «Одобрена»' +
+            (state.current.marker ? ', а связанная точка будет опубликована на карте.' : '.');
+        openModal('approveModal');
+    }
+
+    function doApprove() {
+        if (state.busy) return;
+        setBusy(true);
+        post('/' + encodeURIComponent(state.current.profileId) + '/approve').then(function (card) {
+            state.current = card;
+            closeModal('approveModal');
+            closeModal('detailModal');
+            toast('Профиль одобрен.');
+            return loadList();
+        }).catch(function (e) {
+            showBox('approveError', e.message);
+            if (e.status === 404) { closeModal('approveModal'); closeModal('detailModal'); loadList(); toast(e.message, 'error'); }
+        }).then(function () { setBusy(false); });
+    }
+
+    function openReject() {
+        showBox('rejectError', '');
+        $('rejectReason').value = '';
+        updateCounter();
+        openModal('rejectModal');
+        $('rejectReason').focus();
+    }
+
+    function updateCounter() {
+        var len = $('rejectReason').value.trim().length;
+        var c = $('rejectCounter');
+        c.textContent = len + ' / ' + REASON_MAX;
+        c.classList.toggle('over', len > REASON_MAX);
+    }
+
+    function doReject() {
+        if (state.busy) return;
+        var reason = $('rejectReason').value.trim();
+        if (!reason) { showBox('rejectError', 'Укажите причину отклонения.'); return; }
+        if (reason.length > REASON_MAX) { showBox('rejectError', 'Причина не должна быть длиннее ' + REASON_MAX + ' символов.'); return; }
+        showBox('rejectError', '');
+        setBusy(true);
+        post('/' + encodeURIComponent(state.current.profileId) + '/reject', { reason: reason }).then(function (card) {
+            state.current = card;
+            closeModal('rejectModal');
+            closeModal('detailModal');
+            toast('Профиль отклонён.');
+            return loadList();
+        }).catch(function (e) {
+            showBox('rejectError', e.message);
+            if (e.status === 404) { closeModal('rejectModal'); closeModal('detailModal'); loadList(); toast(e.message, 'error'); }
+        }).then(function () { setBusy(false); });
+    }
+
+    function setBusy(b) {
+        state.busy = b;
+        ['approveOk', 'rejectOk'].forEach(function (id) { $(id).disabled = b; });
+    }
+
+    // ---------- модальные окна ----------
+    function openModal(id) { var m = $(id); m.classList.add('open'); m.setAttribute('aria-hidden', 'false'); }
+    function closeModal(id) { var m = $(id); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+
+    
+    function isImageDoc(d) {
+        var ct = (d.contentType || '').toLowerCase();
+        var name = (d.originalFilename || '').toLowerCase();
+        return ct.indexOf('image/') === 0 || /\.(png|jpe?g|gif|webp|bmp)$/.test(name);
+    }
+    function isPdfDoc(d) {
+        var ct = (d.contentType || '').toLowerCase();
+        var name = (d.originalFilename || '').toLowerCase();
+        return ct.indexOf('pdf') >= 0 || /\.pdf$/.test(name);
+    }
+    function openDocumentPreview(d) {
+        var url = safeUrl(d.downloadUrl, [BASE + '/documents/', '/api/admin/verifications/documents/', '/uploads/']);
+        if (!url) { toast('Не удалось открыть документ', 'error'); return; }
+        $('docTitle').textContent = d.title || d.originalFilename || 'Документ';
+        var body = $('docBody');
+        body.textContent = '';
+        if (isImageDoc(d)) {
+            var img = el('img', 'doc-viewer-img');
+            img.src = url;
+            img.alt = d.originalFilename || 'Документ';
+            body.appendChild(img);
+        } else if (isPdfDoc(d)) {
+            var frame = document.createElement('iframe');
+            frame.className = 'doc-viewer';
+            frame.src = url;
+            frame.title = d.originalFilename || 'PDF';
+            body.appendChild(frame);
+        } else {
+            var box = el('div', 'doc-viewer-fallback');
+            box.appendChild(document.createTextNode('Предпросмотр этого формата недоступен. Скачайте файл кнопкой ниже.'));
+            body.appendChild(box);
+        }
+        var dl = $('docDownload');
+        dl.href = url;
+        dl.setAttribute('download', d.originalFilename || 'document');
+        openModal('docModal');
+    }
+
+$('detailClose').addEventListener('click', function () { closeModal('detailModal'); });
+    $('docClose').addEventListener('click', function () { closeModal('docModal'); });
+    $('docCloseBtn').addEventListener('click', function () { closeModal('docModal'); });
+    $('approveCancel').addEventListener('click', function () { closeModal('approveModal'); });
+    $('rejectCancel').addEventListener('click', function () { closeModal('rejectModal'); });
+    $('approveOk').addEventListener('click', doApprove);
+    $('rejectOk').addEventListener('click', doReject);
+    $('rejectReason').addEventListener('input', updateCounter);
+    ['detailModal', 'approveModal', 'rejectModal', 'docModal'].forEach(function (id) {
+        $(id).addEventListener('click', function (e) { if (e.target === $(id)) closeModal(id); });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if ($('rejectModal').classList.contains('open')) closeModal('rejectModal');
+        else if ($('approveModal').classList.contains('open')) closeModal('approveModal');
+        else closeModal('detailModal');
+    });
+
+    // ---------- вкладки / поиск ----------
+    $('mod-tabs').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.mod-tab') : null;
+        if (!b) return;
+        state.status = b.getAttribute('data-status');
+        loadList();
+    });
+    $('mod-search').addEventListener('input', function (e) { state.search = e.target.value; renderList(); });
+    $('mod-refresh').addEventListener('click', loadList);
+
+    loadList();
+})();
+</script>
+</body>
+</html>

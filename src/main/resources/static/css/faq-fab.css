@@ -1,0 +1,26 @@
+/* Кнопка «Есть вопросы?» на главной (карта): круг с картинкой FAQ, при наведении растягивается в скруглённый
+   прямоугольник, картинка плавно заменяется надписью. Нажатие ведёт на страницу «Помощь» (/help). */
+.faq-fab {
+    position: fixed; right: 22px; bottom: 22px; z-index: 1200;
+    width: 64px; height: 64px; border-radius: 32px; overflow: hidden;
+    display: block; text-decoration: none; cursor: pointer;
+    background: linear-gradient(135deg, #3d7bff, #1f5bff 55%, #1747d1);
+    box-shadow: 0 10px 26px rgba(31, 91, 255, .42);
+    transition: width .38s cubic-bezier(.2, .8, .2, 1), border-radius .38s cubic-bezier(.2, .8, .2, 1),
+                box-shadow .25s, transform .25s;
+}
+.faq-fab:hover, .faq-fab:focus-visible {
+    width: 212px; border-radius: 20px; transform: translateY(-2px);
+    box-shadow: 0 16px 34px rgba(31, 91, 255, .5); outline: none;
+}
+.faq-fab-ico, .faq-fab-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.faq-fab-ico img { width: 46px; height: 46px; display: block; }
+.faq-fab-text {
+    opacity: 0; transform: scale(.85); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .2px; white-space: nowrap;
+}
+.faq-fab:hover .faq-fab-ico, .faq-fab:focus-visible .faq-fab-ico { opacity: 0; transform: scale(.6) rotate(-12deg); }
+.faq-fab:hover .faq-fab-text, .faq-fab:focus-visible .faq-fab-text { opacity: 1; transform: none; transition-delay: .1s; }
+@media (max-width: 600px) { .faq-fab { right: 14px; bottom: 14px; } }

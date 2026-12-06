@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Импорт данных — Социальный навигатор</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin-import.css}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page page-import" th:attr="data-super=${isSuperAdmin}">
+
+<div class="admin-layout">
+
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('import')}"></aside>
+
+    <div class="main-area">
+
+        <header th:replace="~{fragments/admin-layout :: adminTopbar('Импорт данных')}"></header>
+
+        <main class="content">
+
+            <!-- ===== Запуск и состояние парсера ===== -->
+            <section class="run-card" id="run-panel" th:attr="data-running=${running}">
+                <div class="run-main">
+                    <div class="run-head">
+                        <h3>Парсер</h3>
+                        <p>Источник данных: <b>Профи.ру</b>. Ночью, в 01:00, парсер проходит все каталоги; вручную можно запустить один каталог.</p>
+                    </div>
+
+                    <div class="run-stats" th:if="${lastRun != null}">
+                        <div class="run-stat"><span class="k">Последний запуск</span>
+                            <span class="v" th:text="${#temporals.format(lastRun.startedAt, 'dd.MM.yyyy HH:mm')}">—</span></div>
+                        <div class="run-stat"><span class="k">Новых</span><span class="v" th:text="${lastRun.added}">0</span></div>
+                        <div class="run-stat"><span class="k">Отсеяно</span><span class="v" th:text="${lastRun.rejected}">0</span></div>
+                    </div>
+                    <p class="run-empty" th:if="${lastRun == null}">Парсер ещё не запускался.</p>
+
+                    <!-- Живая статистика: видно, что парсер работает, а не завис -->
+                    <div class="run-progress" id="run-progress" th:style="${running} ? '' : 'display:none'">
+                        <div class="rp-head">
+                            <span class="rp-dot"></span>
+                            <span id="rp-stage">Парсер работает…</span>
+                            <span class="rp-time" id="rp-time">00:00</span>
+                        </div>
+                        <div class="rp-bar"><span id="rp-bar-fill" class="indet"></span></div>
+                        <div class="rp-detail" id="rp-detail"></div>
+                        <div class="rp-stats" id="rp-stats"></div>
+                        <div class="rp-idle" id="rp-idle"></div>
+                    </div>
+
+                    <!-- Выбор каталога для ручного запуска (только один, чтобы парсер не работал слишком долго) -->
+                    <div class="catalog-pick" id="catalog-pick">
+                        <div class="cp-title">Каталог для ручного запуска</div>
+                        <div class="cp-list" th:if="${!catalogs.isEmpty()}">
+                            <label class="catalog-opt" th:each="c, it : ${catalogs}">
+                                <input type="radio" name="catalog" th:value="${c.key}" th:checked="${it.first}">
+                                <span th:text="${c.title}">Каталог</span>
+                            </label>
+                        </div>
+                        <p class="run-empty" th:if="${catalogs.isEmpty()}">Каталоги не настроены.</p>
+                    </div>
+
+                    <div class="run-sources">
+                        <span class="chip on">Источник: Профи.ру</span>
+                        <span class="chip" th:classappend="${aiConfigured} ? 'on'">ЯндексGPT</span>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-run" id="btn-run" th:disabled="${catalogs.isEmpty()}">
+                    <span class="spinner"></span>
+                    <img th:src="@{/admin-assets/images/icons/play-w.png}" alt="">
+                    <span id="btn-run-text">Запустить парсер</span>
+                </button>
+            </section>
+
+            <!-- ===== Кабинет: вкладки, фильтры, карточки ===== -->
+            <h3 class="section-title">Кандидаты</h3>
+
+            <div class="seg full" id="tabs" role="tablist">
+                <span class="seg-pill" id="seg-pill"></span>
+                <button type="button" class="seg-btn active" data-tab="all">Все кандидаты
+                    <span class="cnt" th:text="${tabCounts.get('all')}">0</span></button>
+                <button type="button" class="seg-btn" data-tab="mine">Мои кандидаты
+                    <span class="cnt" th:text="${tabCounts.get('mine')}">0</span></button>
+                <button type="button" class="seg-btn" data-tab="awaiting">Ожидают добавления в реестр
+                    <span class="cnt" th:text="${tabCounts.get('awaiting')}">0</span></button>
+            </div>
+
+            <div class="filters-bar">
+                <input type="search" id="f-search" placeholder="Поиск по тексту, имени, городу…">
+                <select id="f-category">
+                    <option value="">Все услуги</option>
+                    <option th:each="c : ${categoryTitles}" th:value="${c.key}" th:text="${c.value}"></option>
+                </select>
+            </div>
+            <div class="filters-meta"><span id="f-count"></span></div>
+
+            <div class="vacancy-grid" id="vacancy-grid">
+                <article class="vacancy-card" th:each="v : ${vacancies}"
+                         th:with="st=${v.status.name()}, isMine=${mineIds.contains(v.id)}, isNew=${newIds.contains(v.id)},
+                                  claimed=${v.contactedById != null},
+                                  cat=${catOf.get(v.id) != null ? catOf.get(v.id) : 'default'}"
+                         th:classappend="${isNew ? 'is-new' : (st == 'AWAITING' ? 'is-awaiting' : '')}"
+                         th:attr="data-id=${v.id}, data-category=${catOf.get(v.id)}, data-status=${st},
+                                  data-tabs=${cardTabs.get(v.id)},
+                                  data-search=${#strings.toLowerCase((v.title ?: '') + ' ' + (v.personName ?: '') + ' ' + (v.city ?: '') + ' ' + (v.snippet ?: '') + ' ' + (v.aiTags ?: ''))}">
+
+                    <div class="vc-top">
+                        <img class="vc-avatar" th:src="@{'/admin-assets/images/avatars/' + ${cat} + '.png'}"
+                             th:alt="${cat != 'default' ? categoryTitles.get(cat) : 'Специалист'}" alt="">
+                        <div class="vc-titles">
+                            <div class="vc-title" th:text="${v.title != null and !v.title.isEmpty() ? v.title : 'Без названия'}">Специальность</div>
+                            <div class="vc-person" th:text="${v.personName}">Имя</div>
+                        </div>
+                        <div class="badges">
+                            <span class="badge new" th:if="${isNew}">Новый</span>
+                            <span class="badge await" th:if="${st == 'AWAITING'}">Ожидает добавления</span>
+                            <span class="badge mine" th:if="${st == 'CONTACTED' and isMine}">Вы написали</span>
+                        </div>
+                    </div>
+
+                    <!-- кто связался: у «ожидающих» — для всех, у остальных — для супер-админа -->
+                    <div class="vc-contact" th:if="${claimed and (isSuperAdmin or st == 'AWAITING')}">
+                        <img th:src="@{/admin-assets/images/icons/user-b.png}" alt="">
+                        <span>Связался админ <b th:text="${v.contactedByName}">Имя</b><span
+                                th:if="${v.contactedAt != null}"
+                                th:text="${' ' + #temporals.format(v.contactedAt, 'dd.MM.yyyy HH:mm')}"> дата</span></span>
+                    </div>
+
+                    <div class="vc-tags">
+                        <span class="tag" th:classappend="'cat-' + ${cat}"
+                              th:text="${cat != 'default' ? categoryTitles.get(cat) : 'Вид услуги не определён'}">Категория</span>
+                        <span class="tag" th:if="${v.city != null and !v.city.isEmpty()}" th:text="${v.city}">Город</span>
+                    </div>
+
+                    <div class="vc-tags" th:if="${v.aiTags != null and !v.aiTags.isEmpty()}">
+                        <span class="tag ai-tag" th:each="t : ${#strings.listSplit(v.aiTags, ',')}" th:text="${t}">метка</span>
+                    </div>
+
+                    <div class="vc-snippet" th:if="${v.snippet != null and !v.snippet.isEmpty()}" th:text="${v.snippet}">Фрагмент текста</div>
+                    <div class="vc-snippet-hint js-expand" th:if="${v.snippet != null and #strings.length(v.snippet) > 260}">Показать полностью</div>
+
+                    <div class="vc-meta">
+                        <span th:text="${#temporals.format(v.foundAt, 'dd.MM.yyyy')}">01.01.2026</span>
+                        <span class="rel-wrap" th:if="${v.relevance > 0}"
+                              th:title="'Релевантность резюме для каталога: ' + ${v.relevance} + '%'">
+                            <span>Релевантность</span>
+                            <span class="rel-bar"><span th:classappend="${v.relevance < 70} ? 'mid'"
+                                                        th:style="'width:' + ${v.relevance} + '%'"></span></span>
+                            <span class="rel-val" th:text="${v.relevance} + '%'">0%</span>
+                        </span>
+                    </div>
+
+                    <div class="vc-actions">
+                        <a class="vc-btn primary js-open" th:href="${v.sourceUrl}" target="_blank" rel="noopener noreferrer">
+                            <img th:src="@{/admin-assets/images/icons/external-w.png}" alt="">Открыть исходник</a>
+                        <button type="button" class="vc-btn ok js-contacted" th:if="${!claimed}"
+                                title="Отметить, что вы написали этому человеку">
+                            <img th:src="@{/admin-assets/images/icons/send-b.png}" alt="">Написал(а)</button>
+                        <button type="button" class="vc-btn ok js-answered" th:if="${st == 'CONTACTED' and isMine}"
+                                title="Человек ответил: перенести в «Ожидают добавления в реестр»">
+                            <img th:src="@{/admin-assets/images/icons/check-b.png}" alt="">Ответ получен</button>
+                        <button type="button" class="vc-btn soft js-reopen" th:if="${st == 'AWAITING' and isMine}"
+                                title="Вернуть в «Мои кандидаты», чтобы связаться ещё раз">
+                            <img th:src="@{/admin-assets/images/icons/redo-b.png}" alt="">Связаться снова</button>
+                        <!-- Скрыть: супер-админ — всегда (для всех); обычный — только своих и «ожидающих» (только у себя) -->
+                        <button type="button" class="vc-btn ghost js-dismiss"
+                                th:if="${isSuperAdmin or st == 'AWAITING' or (st == 'CONTACTED' and isMine)}"
+                                title="Скрыть карточку">Скрыть</button>
+                    </div>
+                </article>
+            </div>
+
+            <div class="pager" id="pager"></div>
+
+            <div class="empty-state" id="empty-state" style="display:none">
+                <strong id="empty-title">Пока нет карточек</strong>
+                <span id="empty-text"></span>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- Окно подтверждения «Скрыть» -->
+<div class="modal-backdrop" id="hide-modal" style="display:none">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="hide-title">
+        <h4 id="hide-title">Скрыть кандидата?</h4>
+        <p>Вы уверены, что хотите скрыть этого кандидата? Данный кандидат больше не будет отображаться на странице.</p>
+        <p class="modal-note" id="hide-note" style="display:none">Карточка скроется для всех администраторов.</p>
+        <div class="modal-actions">
+            <button type="button" class="vc-btn ghost" id="hide-cancel">Отмена</button>
+            <button type="button" class="vc-btn primary" id="hide-confirm">Да, скрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const IS_SUPER = document.body.dataset.super === 'true';
+    const PAGE_SIZE = 12;
+
+    function showNotification(message, type) {
+        let n = document.getElementById('notification');
+        if (!n) { n = document.createElement('div'); n.id = 'notification'; document.body.appendChild(n); }
+        n.textContent = message;
+        n.className = 'notification ' + (type || 'success') + '-notification';
+        n.style.display = 'flex';
+        clearTimeout(showNotification._t);
+        showNotification._t = setTimeout(() => { n.style.display = 'none'; }, 4500);
+    }
+
+    // ---------- запуск парсера (один каталог) ----------
+    const btn = document.getElementById('btn-run');
+    const btnText = document.getElementById('btn-run-text');
+    const panel = document.getElementById('run-panel');
+    const catalogPick = document.getElementById('catalog-pick');
+    let pollTimer = null;
+
+    function setRunning(on) {
+        btn.disabled = on;
+        btn.classList.toggle('loading', on);
+        btnText.textContent = on ? 'Парсер работает…' : 'Запустить парсер';
+        catalogPick.classList.toggle('disabled', on);
+        catalogPick.querySelectorAll('input').forEach(i => { i.disabled = on; });
+    }
+
+    // ---------- живая статистика ----------
+    const rp = document.getElementById('run-progress');
+    let tickBase = null;   // {sec, at}: таймер идёт каждую секунду между опросами сервера
+
+    function fmtTime(sec) {
+        sec = Math.max(0, Math.floor(sec));
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+        return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+    }
+    setInterval(() => {
+        if (tickBase && rp.style.display !== 'none')
+            document.getElementById('rp-time').textContent = fmtTime(tickBase.sec + (Date.now() - tickBase.at) / 1000);
+    }, 1000);
+
+    function chip(label, value) { return '<span class="chip">' + label + ': <b>' + value + '</b></span>'; }
+
+    function renderProgress(p) {
+        if (!p || !p.running) return;
+        rp.style.display = '';
+        tickBase = { sec: p.elapsedSec, at: Date.now() };
+        document.getElementById('rp-time').textContent = fmtTime(p.elapsedSec);
+
+        // «Профи.ру: сбор профилей — Каталог психологов»; номер «1 из N» только если каталогов несколько
+        let stage = p.stage || 'Парсер работает…';
+        if (p.section) {
+            stage += ' — ' + p.section;
+            if (p.sectionsTotal > 1) stage += ' (' + p.sectionIndex + ' из ' + p.sectionsTotal + ')';
+        }
+        document.getElementById('rp-stage').textContent = stage;
+        document.getElementById('rp-detail').textContent = p.detail || '';
+
+        let stats = '';
+        if (p.opened > 0 || p.known > 0)
+            stats += chip('Просмотрено профилей', p.opened) + chip('принято', p.accepted)
+                   + chip('отклонено', p.rejectedProfiles) + chip('уже были в базе', p.known);
+        if (p.candidates > 0) stats += chip('Обработано', p.processed + ' из ' + p.candidates);
+        if (p.aiCalls > 0) stats += chip('Запросов к ИИ', p.aiCalls);
+        document.getElementById('rp-stats').innerHTML = stats;
+
+        const fill = document.getElementById('rp-bar-fill');
+        if (p.candidates > 0 && !((p.stage || '').startsWith('Профи'))) {
+            fill.classList.remove('indet');
+            fill.style.width = Math.round(p.processed * 100 / p.candidates) + '%';
+        } else {
+            fill.classList.add('indet');
+            fill.style.width = '';
+        }
+
+        const idle = document.getElementById('rp-idle');
+        if (p.idleSec >= 90) {
+            idle.className = 'rp-idle warn';
+            idle.textContent = 'Нет активности уже ' + p.idleSec + ' с: сайт отвечает медленно';
+        } else {
+            idle.className = 'rp-idle';
+            idle.textContent = 'Последняя активность: ' + (p.idleSec < 3 ? 'только что' : p.idleSec + ' с назад');
+        }
+    }
+
+    async function pollOnce() {
+        try {
+            const r = await fetch('/admin/import/status', { credentials: 'include' });
+            const s = await r.json();
+            if (s.running) { renderProgress(s.progress); return; }
+            clearInterval(pollTimer); pollTimer = null;
+            rp.style.display = 'none';
+            setRunning(false);
+            const lr = s.lastRun;
+            showNotification('Парсер завершил работу. Новых кандидатов: ' + (lr ? lr.added : 0)
+                + (lr && lr.duration ? ' · время: ' + lr.duration : ''), 'success');
+            setTimeout(() => location.reload(), 2200);
+        } catch (e) { /* временная заминка сети: просто опросим ещё раз */ }
+    }
+
+    function startPolling() {
+        if (pollTimer) return;
+        pollOnce();
+        pollTimer = setInterval(pollOnce, 2000);
+    }
+
+    btn.addEventListener('click', async () => {
+        const chosen = catalogPick.querySelector('input[name="catalog"]:checked');
+        if (!chosen) { showNotification('Выберите каталог для запуска'); return; }
+        setRunning(true);
+        try {
+            const r = await fetch('/admin/import/run', {
+                method: 'POST', credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ catalog: chosen.value })
+            });
+            const d = await r.json();
+            if (!d.started) {
+                showNotification(d.message || 'Парсер уже работает');
+                if (r.status === 400) { setRunning(false); return; }
+            }
+            startPolling();
+        } catch (e) {
+            setRunning(false);
+        }
+    });
+    if (panel.dataset.running === 'true') { setRunning(true); startPolling(); }
+
+    // ---------- вкладки со скользящей кнопкой ----------
+    const tabsEl = document.getElementById('tabs');
+    const pill = document.getElementById('seg-pill');
+    const TABS = ['all', 'mine', 'awaiting'];
+    let currentTab = (location.hash || '').replace('#', '');
+    if (!TABS.includes(currentTab)) currentTab = 'all';
+    let currentPage = 1;
+
+    function movePill() {
+        const active = tabsEl.querySelector('.seg-btn.active');
+        if (!active) return;
+        pill.style.width = active.offsetWidth + 'px';
+        pill.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    }
+    function setTab(t, keepHash) {
+        currentTab = t;
+        tabsEl.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+        if (!keepHash) history.replaceState(null, '', '#' + t);
+        movePill();
+        applyFilters(true);
+    }
+    tabsEl.addEventListener('click', e => {
+        const b = e.target.closest('.seg-btn');
+        if (b) setTab(b.dataset.tab);
+    });
+    window.addEventListener('resize', movePill);
+    window.addEventListener('load', movePill);
+
+    // ---------- фильтры (поиск, вид услуги) + постраничный вывод по 12 ----------
+    const fSearch = document.getElementById('f-search');
+    const fCat = document.getElementById('f-category');
+    const pager = document.getElementById('pager');
+    const EMPTY = {
+        all: ['Пока нет найденных карточек', 'Выберите каталог и нажмите «Запустить парсер» или дождитесь ночного запуска.'],
+        mine: ['У вас пока нет кандидатов', 'Нажмите «Написал(а)» у карточки, когда свяжетесь с человеком: она появится здесь.'],
+        awaiting: ['Пока никто не ожидает добавления', 'Карточка попадёт сюда после кнопки «Ответ получен». Человек сам заполняет форму на сайте.']
+    };
+
+    function pageNumbers(total, cur) {
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+        const set = new Set([1, total, cur, cur - 1, cur + 1]);
+        if (cur <= 3) { set.add(2); set.add(3); set.add(4); }
+        if (cur >= total - 2) { set.add(total - 1); set.add(total - 2); set.add(total - 3); }
+        const nums = [...set].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+        const out = [];
+        nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('…'); out.push(n); });
+        return out;
+    }
+
+    function renderPager(totalPages) {
+        pager.innerHTML = '';
+        if (totalPages <= 1) return;
+        const add = (label, page, cls, disabled) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = label; b.className = 'pg-btn' + (cls ? ' ' + cls : '');
+            if (disabled || page === null) b.disabled = true;
+            else b.addEventListener('click', () => { currentPage = page; applyFilters(false); document.getElementById('tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+            pager.appendChild(b);
+        };
+        add('‹ Назад', currentPage - 1, 'pg-nav', currentPage === 1);
+        pageNumbers(totalPages, currentPage).forEach(n => {
+            if (n === '…') add('…', null, 'pg-gap', true);
+            else add(String(n), n, n === currentPage ? 'active' : '', false);
+        });
+        add('Вперёд ›', currentPage + 1, 'pg-nav', currentPage === totalPages);
+    }
+
+    function applyFilters(resetPage) {
+        if (resetPage) currentPage = 1;
+        const q = fSearch.value.trim().toLowerCase();
+        const matched = [];
+        document.querySelectorAll('.vacancy-card').forEach(c => {
+            const inTab = (c.dataset.tabs || '').split(' ').includes(currentTab);
+            const ok = inTab
+                && (!q || (c.dataset.search || '').includes(q))
+                && (!fCat.value || c.dataset.category === fCat.value);
+            if (ok) matched.push(c); else c.style.display = 'none';
+        });
+        const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const from = (currentPage - 1) * PAGE_SIZE, to = from + PAGE_SIZE;
+        matched.forEach((c, i) => { c.style.display = (i >= from && i < to) ? '' : 'none'; });
+
+        document.getElementById('f-count').textContent = matched.length
+            ? ('Показано ' + (from + 1) + '–' + Math.min(to, matched.length) + ' из ' + matched.length) : '';
+        renderPager(totalPages);
+        const empty = document.getElementById('empty-state');
+        empty.style.display = matched.length ? 'none' : '';
+        document.getElementById('empty-title').textContent = EMPTY[currentTab][0];
+        document.getElementById('empty-text').textContent = EMPTY[currentTab][1];
+    }
+    fSearch.addEventListener('input', () => applyFilters(true));
+    fCat.addEventListener('change', () => applyFilters(true));
+
+    // ---------- действия над карточками ----------
+    async function post(url, body) {
+        const opt = { method: 'POST', credentials: 'include' };
+        if (body) { opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
+        try {
+            const r = await fetch(url, opt);
+            let data = {};
+            try { data = await r.json(); } catch (e) { /* пустой ответ */ }
+            return { ok: r.ok, status: r.status, data: data };
+        } catch (e) {
+            return { ok: false, status: 0, data: {} };
+        }
+    }
+
+    // после действия перезагружаем страницу: вкладки и счётчики пересчитает сервер (вкладка сохраняется в адресе)
+    function reloadSoon(ms) { setTimeout(() => location.reload(), ms || 600); }
+
+    // окно подтверждения «Скрыть»
+    const modal = document.getElementById('hide-modal');
+    let hideId = null;
+    function openHide(id) {
+        hideId = id;
+        document.getElementById('hide-note').style.display = IS_SUPER ? '' : 'none';
+        modal.style.display = 'flex';
+    }
+    function closeHide() { modal.style.display = 'none'; hideId = null; }
+    document.getElementById('hide-cancel').addEventListener('click', closeHide);
+    modal.addEventListener('click', e => { if (e.target === modal) closeHide(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.style.display !== 'none') closeHide(); });
+    document.getElementById('hide-confirm').addEventListener('click', async () => {
+        if (!hideId) return;
+        const id = hideId, confirmBtn = document.getElementById('hide-confirm');
+        confirmBtn.disabled = true;
+        const r = await post('/admin/import/' + id + '/hide');
+        confirmBtn.disabled = false;
+        closeHide();
+        if (r.ok) {
+            const card = document.querySelector('.vacancy-card[data-id="' + id + '"]');
+            if (card) { card.style.transition = 'opacity .25s, transform .25s'; card.style.opacity = '0'; card.style.transform = 'scale(.96)'; }
+            showNotification('Карточка скрыта');
+            reloadSoon(450);
+        } else if (r.status === 409) {
+            showNotification(r.data.message || 'Действие недоступно'); reloadSoon(1400);
+        }
+    });
+
+    document.getElementById('vacancy-grid').addEventListener('click', async e => {
+        const card = e.target.closest('.vacancy-card');
+        if (!card) return;
+        const id = card.dataset.id;
+
+        if (e.target.closest('.js-expand')) {
+            const sn = card.querySelector('.vc-snippet');
+            sn.classList.toggle('expanded');
+            e.target.textContent = sn.classList.contains('expanded') ? 'Свернуть' : 'Показать полностью';
+            return;
+        }
+        if (e.target.closest('.js-open')) {                       // переход к исходнику
+            if (card.dataset.status === 'NEW') post('/admin/import/' + id + '/viewed');
+            return;
+        }
+        const clicked = e.target.closest('button.vc-btn');
+        if (!clicked) return;
+
+        if (clicked.classList.contains('js-dismiss')) { openHide(id); return; }
+
+        clicked.disabled = true;
+        if (clicked.classList.contains('js-contacted')) {
+            const r = await post('/admin/import/' + id + '/contact');
+            if (r.ok) { showNotification('Кандидат перенесён в «Мои кандидаты»'); reloadSoon(); }
+            else if (r.status === 409) { showNotification(r.data.message || 'Этого кандидата уже взял другой администратор'); reloadSoon(1600); }
+            else clicked.disabled = false;
+        } else if (clicked.classList.contains('js-answered')) {
+            const r = await post('/admin/import/' + id + '/answered');
+            if (r.ok) { showNotification('Кандидат перенесён в «Ожидают добавления в реестр»'); reloadSoon(); }
+            else clicked.disabled = false;
+        } else if (clicked.classList.contains('js-reopen')) {
+            const r = await post('/admin/import/' + id + '/reopen');
+            if (r.ok) { showNotification('Кандидат возвращён в «Мои кандидаты»'); reloadSoon(); }
+            else clicked.disabled = false;
+        }
+    });
+
+    setTab(currentTab, true);
+</script>
+
+</body>
+</html>

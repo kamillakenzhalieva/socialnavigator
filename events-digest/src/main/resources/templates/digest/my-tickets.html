@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{digest/fragments :: head('Мои билеты — Дайджест')}"></head>
+<body class="dg-body">
+<header th:replace="~{digest/fragments :: header('tickets')}"></header>
+
+<main class="dg-container">
+    <section class="dg-page-intro dg-page-intro--compact">
+        <div>
+            <span class="dg-eyebrow"><i class="fas fa-ticket"></i> Личный раздел</span>
+            <h1>Мои билеты</h1>
+            <p>Все ваши мероприятия и электронные билеты в одном месте.</p>
+        </div>
+        <span class="dg-count" th:text="${tickets.size()} + ' шт.'">0 шт.</span>
+    </section>
+
+    <div class="dg-tickets" th:if="${!tickets.isEmpty()}">
+        <article class="dg-eticket" th:each="t : ${tickets}">
+            <div class="dg-eticket__main">
+                <span class="dg-badge"
+                      th:style="'background:' + ${t.categoryColor} + '1A;color:' + ${t.categoryColor}"
+                      th:text="${t.categoryLabel}">Категория</span>
+                <h3 class="dg-eticket__title" th:text="${t.eventTitle}">Событие</h3>
+                <div class="dg-eticket__meta">
+                    <span><i class="fas fa-calendar-day"></i>
+                        <span th:text="${@fmt.date(t.startsAt)}">дата</span>,
+                        <span th:text="${@fmt.time(t.startsAt)}">время</span></span>
+                    <span><i class="fas fa-location-dot"></i>
+                        <span th:text="${t.venueName ?: 'Место уточняется'}">площадка</span></span>
+                    <span th:if="${t.venueAddress != null}"><i class="fas fa-map"></i>
+                        <span th:text="${t.venueAddress}">адрес</span></span>
+                    <span><i class="fas fa-money-bill"></i>
+                        <span th:if="${t.price != null and t.price.signum() == 0}">Бесплатно</span>
+                        <span th:unless="${t.price != null and t.price.signum() == 0}"
+                              th:text="${@fmt.money(t.price)}">500 ₽</span></span>
+                </div>
+                <div class="dg-eticket__code"><i class="fas fa-barcode"></i>
+                    <span th:text="${t.code}">EVT-XXXX-XXXX-XXXX</span></div>
+                <div class="dg-flex">
+                    <span class="dg-badge" th:classappend="${t.statusCssClass}" th:text="${t.statusLabel}">Статус</span>
+                    <span class="dg-badge dg-badge--info" th:if="${t.checkedInAt != null}">
+                        <i class="fas fa-check"></i> Приход отмечен
+                        <span th:text="${@fmt.time(t.checkedInAt)}"></span></span>
+                </div>
+            </div>
+            <div class="dg-eticket__side">
+                <img th:src="@{'/api/digest/tickets/' + ${t.code} + '/qr.png'}" alt="QR-код билета" loading="lazy"/>
+                <span class="dg-muted dg-qr-caption">Покажите на входе</span>
+            </div>
+        </article>
+    </div>
+
+    <div class="dg-empty" th:if="${tickets.isEmpty()}">
+        <i class="fas fa-ticket"></i>
+        <strong>Билетов пока нет</strong>
+        <span>Выберите событие в <a th:href="@{/digest}">афише</a> и оформите билет.</span>
+    </div>
+</main>
+
+<div th:replace="~{digest/fragments :: toasts}"></div>
+<script th:src="@{/digest/js/digest.js}"></script>
+</body>
+</html>

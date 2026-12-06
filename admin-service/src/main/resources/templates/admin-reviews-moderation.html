@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Модерация отзывов — Админ-панель</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <style>
+        .tabs-row { display: flex; gap: 6px; margin-bottom: 20px; border-bottom: 1px solid var(--border-soft); flex-wrap: wrap; }
+        .tab-btn { padding: 10px 18px; border: none; background: none; border-bottom: 3px solid transparent; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: color .2s, border-color .2s; }
+        .tab-btn:hover { color: var(--accent); }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .tab-count { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; background: var(--accent-soft); color: #2980b9; }
+        .reviews-list { display: flex; flex-direction: column; gap: 14px; }
+        .review-card { background: #fff; border: 1px solid var(--border-soft); border-radius: 8px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; transition: box-shadow .2s; }
+        .review-card:hover { box-shadow: 0 2px 12px rgba(52,152,219,.10); }
+        .review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+        .review-head-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .review-author { font-size: 16px; font-weight: 600; color: var(--text-main); margin: 0; }
+        .review-email { font-size: 13px; color: var(--text-muted); }
+        .review-org { font-size: 13px; color: #556; margin-top: 4px; }
+        .review-org strong { color: var(--text-main); }
+        .review-stars { color: #ffc107; font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+        .review-stars .empty { color: #e0e0e0; }
+        .review-body { font-size: 14px; line-height: 1.6; color: var(--text-body); background: #f8fafc; border: 1px solid var(--border-soft); border-radius: 6px; padding: 14px 16px; white-space: pre-wrap; word-break: break-word; }
+        .badge-profanity { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #eaf2ff; color: #1f5bff; font-size: 12px; font-weight: 700; }
+        .review-meta { display: flex; flex-wrap: wrap; gap: 24px; font-size: 13px; color: var(--text-muted); }
+        .review-meta strong { color: var(--text-main); font-weight: 600; margin-right: 4px; }
+        .review-actions { display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+        .admin-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 4px; border: none; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s, border-color .2s; }
+        .admin-btn.small { padding: 8px 14px; font-size: 13px; }
+        .admin-btn.primary { background-color: var(--accent); color: #fff; }
+        .admin-btn.primary:hover { background-color: #2980b9; }
+        .admin-btn.ghost { background-color: #fff; border: 1px solid var(--accent); color: var(--accent); }
+        .admin-btn.ghost:hover { background-color: var(--accent-soft); }
+        .admin-btn.danger { background-color: var(--danger); color: #fff; }
+        .admin-btn.danger:hover { background-color: #c0392b; }
+        .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 24px; flex-wrap: wrap; }
+        .page-btn { padding: 8px 14px; border: 1px solid var(--border-soft); background: #fff; border-radius: 6px; font-family: inherit; font-size: 14px; cursor: pointer; color: var(--text-body); min-width: 40px; }
+        .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+        .modal { display: none; position: fixed; z-index: 1050; inset: 0; background: rgba(0,0,0,.5); }
+        .modal.open { display: block; }
+        .modal-content { background: #fff; margin: 8% auto; padding: 24px; width: 90%; max-width: 480px; border-radius: 8px; position: relative; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+        .modal-content.wide { max-width: 640px; }
+        .modal-content h3 { margin: 0 0 16px; font-size: 18px; color: var(--text-main); }
+        .modal-content label { display: block; font-size: 14px; margin-bottom: 6px; color: #555; font-weight: 500; }
+        .modal-content textarea { width: 100%; min-height: 90px; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; font-family: inherit; font-size: 14px; resize: vertical; box-sizing: border-box; }
+        .modal-content textarea:focus { outline: none; border-color: var(--accent); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        .reason-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .reason-chip { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 99px; cursor: pointer; background: #f4f9ff; border: 1.5px solid #dbe7ff; font-size: 13px; transition: background .15s, border-color .15s, color .15s; user-select: none; color: #4a5568; }
+        .reason-chip input { display: none; }
+        .reason-chip:hover { border-color: #bcd3ff; }
+        .reason-chip.selected { background: #eaf2ff; border-color: #1f5bff; color: #1f5bff; font-weight: 700; }
+        .censor-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .censor-eye-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; background: #f4f9ff; border: 1px solid #dbe7ff; font: inherit; font-size: 13px; cursor: pointer; color: #4a5568; }
+        .censor-eye-btn:hover { background: var(--accent-soft); color: var(--accent); }
+        .censor-eye-btn.showing-original { background: var(--accent-soft); color: var(--accent); border-color: #bcd3ff; }
+        .notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 15px 20px; border-radius: 5px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.1); z-index: 2000; max-width: 80%; font-size: 14px; }
+        .success-notification { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error-notification   { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .empty-state { background-color: #fff; border: 1px dashed #d0d7de; border-radius: 8px; padding: 48px 24px; text-align: center; color: var(--text-muted); font-size: 14px; }
+        .review-card, .empty-state { border-radius: 20px; border-color: var(--border-soft); box-shadow: 0 6px 24px rgba(31,91,255,.07); }
+        .empty-state { border-style: dashed; box-shadow: none; }
+        .review-card:hover { box-shadow: 0 10px 30px rgba(31,91,255,.16); }
+        .review-body { background: #f4f9ff; border-radius: 14px; }
+        .admin-btn, .page-btn { border-radius: 999px; font-weight: 600; }
+        .admin-btn.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(31,91,255,.28); }
+        .admin-btn.primary:hover { background: #1747cc; }
+        .admin-btn.ghost { border: 1px solid var(--accent); }
+        .admin-btn.danger { background: var(--danger); color: #fff; }
+        .page-btn { border-color: var(--border-soft); }
+        .page-btn.active { background: var(--accent); border-color: var(--accent); }
+        .tab-count { background: var(--accent-soft); color: var(--accent); }
+        .modal { background: rgba(13,31,79,.55); backdrop-filter: blur(3px); }
+        .modal-content { border-radius: 24px; border: none; box-shadow: 0 20px 50px rgba(13,31,79,.35); }
+        .modal-content h3 { font-weight: 500; font-size: 16px; }
+        .notification { border-radius: 999px; font-weight: 600; box-shadow: 0 8px 24px rgba(13,31,79,.18); }
+        .success-notification { background: #e3f6ff; color: #0a6a9c; border-color: #a8e0ff; }
+        .error-notification { background: #ffe9ea; color: #b4232a; border-color: #ffc4c7; }
+    </style>
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page">
+<div class="admin-layout">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('reviews')}"></aside>
+
+    <div class="main-area">
+        <header th:replace="~{fragments/admin-layout :: adminTopbar('Модерация отзывов')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <p class="subtitle">Все отзывы публикуются сразу. Скрытые отзывы остаются на карте — это личный фильтр администратора.</p>
+            </div>
+            <div id="notifications-container"></div>
+
+            <div class="tabs-row" id="status-tabs">
+                <button type="button" class="tab-btn active" data-status="PUBLISHED">
+                    Активные <span class="tab-count" th:text="${publishedCount != null ? publishedCount : 0}">0</span>
+                </button>
+                <button type="button" class="tab-btn" data-status="PENDING_REVIEW">
+                    На повторной модерации <span class="tab-count" th:text="${pendingCount != null ? pendingCount : 0}">0</span>
+                </button>
+                <button type="button" class="tab-btn" data-status="HIDDEN">
+                    Скрытые <span class="tab-count" th:text="${hiddenCount != null ? hiddenCount : 0}">0</span>
+                </button>
+                <button type="button" class="tab-btn" data-status="REMOVED">
+                    Удалённые <span class="tab-count" th:text="${removedCount != null ? removedCount : 0}">0</span>
+                </button>
+            </div>
+
+            <div id="reviews-list" class="reviews-list">
+                <div class="empty-state">Загрузка...</div>
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </main>
+    </div>
+</div>
+
+<!-- Модалка «Вернуть / Удалить» -->
+<div id="removalModal" class="modal">
+    <div class="modal-content wide">
+        <h3 id="removalModalTitle">Вернуть отзыв пользователю</h3>
+        <p style="font-size:13px; color:#6b7ca3; margin:0 0 12px;">Выберите причины — текст увидит пользователь в личном кабинете.</p>
+        <div class="reason-chips" id="reasonChips">
+            <label class="reason-chip" data-code="PROFANITY"><input type="checkbox" value="PROFANITY"><span>Нецензурная лексика</span></label>
+            <label class="reason-chip" data-code="INSULT"><input type="checkbox" value="INSULT"><span>Оскорбления</span></label>
+            <label class="reason-chip" data-code="SPAM"><input type="checkbox" value="SPAM"><span>Реклама или спам</span></label>
+            <label class="reason-chip" data-code="OFFTOPIC"><input type="checkbox" value="OFFTOPIC"><span>Не по теме</span></label>
+            <label class="reason-chip" data-code="FAKE"><input type="checkbox" value="FAKE"><span>Недостоверная информация</span></label>
+            <label class="reason-chip" data-code="PERSONAL"><input type="checkbox" value="PERSONAL"><span>Раскрытие личных данных</span></label>
+            <label class="reason-chip" data-code="OTHER"><input type="checkbox" value="OTHER"><span>Другое</span></label>
+        </div>
+        <label for="removalComment" style="margin-top:16px;">Комментарий администратора (увидит пользователь)</label>
+        <textarea id="removalComment" maxlength="500" placeholder="Например: «Пожалуйста, уберите имена сотрудников»."></textarea>
+        <div class="modal-actions">
+            <button type="button" class="admin-btn ghost" id="removalCancelBtn">Отмена</button>
+            <button type="button" class="admin-btn primary" id="returnBtn">Вернуть на правку</button>
+            <button type="button" class="admin-btn danger" id="removeForeverBtn" style="display:none;">Удалить без возврата</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка «Зацензурить» -->
+<div id="censorModal" class="modal">
+    <div class="modal-content wide">
+        <h3>Зацензурить отзыв</h3>
+        <div class="censor-toolbar">
+            <span style="font-size:13px; color:#6b7ca3;">Нецензурные слова уже заменены на *</span>
+            <button type="button" class="censor-eye-btn" id="censorEyeBtn" title="Показать исходный текст">
+                👁 <span id="censorEyeLabel">Показать исходник</span>
+            </button>
+        </div>
+        <textarea id="censorText" rows="6" maxlength="500" readonly></textarea>
+        <p style="font-size:12px; color:#8a94a6; margin:8px 0 0;">В режиме «исходник» поле недоступно для редактирования.</p>
+        <div class="modal-actions">
+            <button type="button" class="admin-btn ghost" id="censorCancelBtn">Отмена</button>
+            <button type="button" class="admin-btn primary" id="censorSaveBtn">Сохранить и опубликовать</button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const CSRF_TOKEN = /*[[${_csrf != null ? _csrf.token : ''}]]*/ '';
+    const PAGE_SIZE = 10;
+
+    let allReviews = [];
+    let currentStatus = 'PUBLISHED';
+    let currentPage = 1;
+    let removalTarget = null;
+    let removalMode = 'return';
+    let censorTarget = null;
+    let censorShowingOriginal = false;
+
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="_csrf"]');
+        if (meta && meta.content) return meta.content;
+        const c = document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='));
+        return c ? decodeURIComponent(c.split('=')[1]) : CSRF_TOKEN;
+    }
+
+    function showNotification(message, type = 'success') {
+        const container = document.getElementById('notifications-container');
+        const div = document.createElement('div');
+        div.className = `notification ${type}-notification`;
+        div.innerHTML = `<span>${message}</span>`;
+        container.appendChild(div);
+        setTimeout(() => div.remove(), 5000);
+    }
+
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
+    }
+
+    async function updateTabCounts() {
+        try {
+            const resp = await fetch('/admin/reviews/moderation/api/counts', { credentials: 'include' });
+            if (!resp.ok) return;
+            const counts = await resp.json();
+            document.querySelector('#status-tabs [data-status="PUBLISHED"] .tab-count').textContent = counts.PUBLISHED || 0;
+            document.querySelector('#status-tabs [data-status="PENDING_REVIEW"] .tab-count').textContent = counts.PENDING_REVIEW || 0;
+            document.querySelector('#status-tabs [data-status="HIDDEN"] .tab-count').textContent = counts.HIDDEN || 0;
+            document.querySelector('#status-tabs [data-status="REMOVED"] .tab-count').textContent = counts.REMOVED || 0;
+        } catch (e) { console.error(e); }
+    }
+
+    let aiPolls = 0;
+    async function quietReload() {
+        try {
+            const resp = await fetch('/admin/reviews/moderation/api/list', { credentials: 'include' });
+            if (!resp.ok) return;
+            allReviews = await resp.json();
+            render();
+            updateTabCounts();
+            const pending = parseInt(resp.headers.get('X-AI-Pending') || '0', 10);
+            if (pending > 0 && aiPolls < 4) { aiPolls++; setTimeout(quietReload, 6000); }
+        } catch (e) { /* тихо */ }
+    }
+
+    async function loadReviews() {
+        const listEl = document.getElementById('reviews-list');
+        listEl.innerHTML = '<div class="empty-state">Загрузка...</div>';
+        try {
+            const resp = await fetch('/admin/reviews/moderation/api/list', { credentials: 'include' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            allReviews = await resp.json();
+            render();
+            updateTabCounts();
+            // Пока ИИ проверяет новые отзывы в фоне, тихо обновляем список (не более 4 раз)
+            const pending = parseInt(resp.headers.get('X-AI-Pending') || '0', 10);
+            if (pending > 0 && aiPolls < 4) { aiPolls++; setTimeout(quietReload, 6000); }
+        } catch (e) {
+            listEl.innerHTML = '<div class="empty-state">Не удалось загрузить отзывы</div>';
+            showNotification('Ошибка загрузки: ' + e.message, 'error');
+        }
+    }
+
+    function render() {
+        const listEl = document.getElementById('reviews-list');
+        const filtered = allReviews.filter(r => (r.status || 'PUBLISHED') === currentStatus);
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = '<div class="empty-state">Отзывов нет</div>';
+            renderPagination(0);
+            return;
+        }
+
+        const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+        listEl.innerHTML = '';
+        pageItems.forEach(r => listEl.appendChild(buildCard(r)));
+        renderPagination(totalPages);
+    }
+
+    function buildCard(r) {
+        const status = (r.status || 'PUBLISHED').toUpperCase();
+        const card = document.createElement('div');
+        card.className = `review-card status-${status}`;
+
+        const rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+        const stars = '★'.repeat(rating) + `<span class="empty">${'☆'.repeat(5 - rating)}</span>`;
+        const created = r.createdAt ? new Date(r.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+
+        let metaHtml = `<span><strong>Дата:</strong> ${created}</span>`;
+        if (r.removedBy) metaHtml += `<span><strong>Модератор:</strong> ${escapeHtml(r.removedBy)}</span>`;
+        if (r.removedAt) {
+            const dt = new Date(r.removedAt).toLocaleString('ru-RU');
+            metaHtml += `<span><strong>Когда:</strong> ${dt}</span>`;
+        }
+
+        let reasonHtml = '';
+        if (r.removeReason && (status === 'REMOVED' || status === 'RETURNED')) {
+            reasonHtml = `<div class="review-meta" style="margin-top:-4px">
+                <span><strong>Причина:</strong> ${escapeHtml(r.removeReason)}</span>
+            </div>`;
+        }
+
+        let actionsHtml = '';
+
+        // ВКЛАДКА "АКТИВНЫЕ" (PUBLISHED)
+        if (status === 'PUBLISHED') {
+            actionsHtml += `<button class="admin-btn ghost small" data-action="hide" data-id="${r.id}">Скрыть</button>`;
+            if (r.hasProfanity) {
+                actionsHtml += `<button class="admin-btn ghost small" data-action="censor" data-id="${r.id}">Зацензурить</button>`;
+            }
+            actionsHtml += `<button class="admin-btn ghost small" data-action="return" data-id="${r.id}">Вернуть пользователю</button>`;
+        }
+        // ВКЛАДКА "НА ПОВТОРНОЙ МОДЕРАЦИИ" (PENDING_REVIEW)
+        else if (status === 'PENDING_REVIEW') {
+            actionsHtml += `<button class="admin-btn ghost small" data-action="hide" data-id="${r.id}">Скрыть</button>`;
+            if (r.hasProfanity) {
+                actionsHtml += `<button class="admin-btn ghost small" data-action="censor" data-id="${r.id}">Зацензурить</button>`;
+            }
+            actionsHtml += `<button class="admin-btn ghost small" data-action="return" data-id="${r.id}">Вернуть пользователю</button>`;
+            // Единственное место, где есть эта кнопка:
+            actionsHtml += `<button class="admin-btn danger small" data-action="remove" data-id="${r.id}">Удалить без возврата</button>`;
+        }
+        // ВКЛАДКА "СКРЫТЫЕ" (HIDDEN)
+        else if (status === 'HIDDEN') {
+            actionsHtml += `<button class="admin-btn primary small" data-action="publish" data-id="${r.id}">Вернуть в активные</button>`;
+        }
+        // ВКЛАДКА "УДАЛЁННЫЕ" (REMOVED)
+        else if (status === 'REMOVED') {
+            actionsHtml += `<button class="admin-btn ghost small" data-action="publish" data-id="${r.id}">Восстановить</button>`;
+        }
+
+        const profanityBadge = r.hasProfanity ? `<span class="badge-profanity">⚠ Найден мат</span>` : '';
+
+        card.innerHTML = `
+            <div class="review-head">
+                <div class="review-head-left">
+                    <h3 class="review-author">${escapeHtml(r.userName || 'Пользователь')}</h3>
+                    <span class="review-email">${escapeHtml(r.userEmail || '')}</span>
+                    <span class="review-org">Организация: <strong>${escapeHtml(r.markerName || '—')}</strong></span>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                    <div class="review-stars">${stars}</div>
+                    ${profanityBadge}
+                </div>
+            </div>
+            <div class="review-body">${escapeHtml(r.text || '')}</div>
+            ${reasonHtml}
+            <div class="review-meta">${metaHtml}</div>
+            <div class="review-actions">${actionsHtml}</div>
+        `;
+
+        card.querySelectorAll('button[data-action]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = Number(btn.dataset.id);
+                const action = btn.dataset.action;
+                const target = allReviews.find(x => x.id === id);
+                if (!target) return;
+                if (action === 'hide') hideReview(id);
+                else if (action === 'publish') publishReview(id);
+                else if (action === 'return') openRemovalModal(target, 'return');
+                else if (action === 'remove') openRemovalModal(target, 'remove');
+                else if (action === 'censor') openCensorModal(target);
+            });
+        });
+        return card;
+    }
+
+    function renderPagination(totalPages) {
+        const pag = document.getElementById('pagination');
+        pag.innerHTML = '';
+        if (totalPages <= 1) return;
+        const mk = (label, page, disabled, active) => {
+            const b = document.createElement('button');
+            b.className = 'page-btn' + (active ? ' active' : '');
+            b.textContent = label;
+            b.disabled = disabled;
+            b.addEventListener('click', () => {
+                currentPage = page;
+                render();
+                document.querySelector('.content').scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            pag.appendChild(b);
+        };
+        mk('«', currentPage - 1, currentPage === 1, false);
+        const start = Math.max(1, currentPage - 2);
+        const end = Math.min(totalPages, start + 4);
+        for (let i = start; i <= end; i++) mk(String(i), i, false, i === currentPage);
+        mk('»', currentPage + 1, currentPage === totalPages, false);
+    }
+
+    async function hideReview(id) {
+        try {
+            const resp = await fetch(`/admin/reviews/moderation/api/${id}/hide`, {
+                method: 'POST', headers: { 'X-XSRF-TOKEN': getCsrfToken(), 'X-CSRF-TOKEN': getCsrfToken() }, credentials: 'include'
+            });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            showNotification('Отзыв скрыт', 'success');
+            await loadReviews();
+        } catch (e) { showNotification('Ошибка: ' + e.message, 'error'); }
+    }
+
+    async function publishReview(id) {
+        try {
+            const resp = await fetch(`/admin/reviews/moderation/api/${id}/publish`, {
+                method: 'POST', headers: { 'X-XSRF-TOKEN': getCsrfToken(), 'X-CSRF-TOKEN': getCsrfToken() }, credentials: 'include'
+            });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            showNotification('Отзыв возвращён в активные', 'success');
+            await loadReviews();
+        } catch (e) { showNotification('Ошибка: ' + e.message, 'error'); }
+    }
+
+    function openRemovalModal(review, mode) {
+        removalTarget = review;
+        removalMode = mode;
+        document.getElementById('removalModalTitle').textContent = mode === 'remove' ? 'Удалить отзыв окончательно' : 'Вернуть отзыв пользователю';
+        document.querySelectorAll('#reasonChips .reason-chip').forEach(chip => {
+            chip.classList.remove('selected');
+            const cb = chip.querySelector('input');
+            if (cb) cb.checked = false;
+        });
+        document.getElementById('removalComment').value = '';
+        const removeBtn = document.getElementById('removeForeverBtn');
+        const returnBtn = document.getElementById('returnBtn');
+        removeBtn.style.display = mode === 'remove' ? 'inline-flex' : 'none';
+        returnBtn.style.display = mode === 'return' ? 'inline-flex' : 'none';
+        document.getElementById('removalModal').classList.add('open');
+    }
+
+    function closeRemovalModal() {
+        removalTarget = null;
+        document.getElementById('removalModal').classList.remove('open');
+    }
+
+    function collectRemovalPayload() {
+        const codes = Array.from(document.querySelectorAll('#reasonChips .reason-chip.selected')).map(chip => chip.dataset.code);
+        const comment = document.getElementById('removalComment').value.trim();
+        if (codes.length === 0 && !comment) {
+            showNotification('Выберите хотя бы одну причину или оставьте комментарий', 'error');
+            return null;
+        }
+        return { codes, comment };
+    }
+
+    async function submitRemoval(action) {
+        const payload = collectRemovalPayload();
+        if (!payload || !removalTarget) return;
+        try {
+            const resp = await fetch(`/admin/reviews/moderation/api/${removalTarget.id}/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': getCsrfToken(), 'X-CSRF-TOKEN': getCsrfToken() },
+                credentials: 'include',
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                const err = await resp.json().catch(() => ({}));
+                throw new Error(err.message || `HTTP ${resp.status}`);
+            }
+            closeRemovalModal();
+            showNotification(action === 'return' ? 'Отзыв возвращён пользователю' : 'Отзыв удалён окончательно', 'success');
+            await loadReviews();
+        } catch (e) { showNotification('Ошибка: ' + e.message, 'error'); }
+    }
+
+    document.querySelectorAll('#reasonChips .reason-chip').forEach(chip => {
+        chip.addEventListener('click', (e) => {
+            e.preventDefault();
+            const cb = chip.querySelector('input');
+            const willCheck = !chip.classList.contains('selected');
+            chip.classList.toggle('selected', willCheck);
+            if (cb) cb.checked = willCheck;
+        });
+    });
+
+    document.getElementById('removalCancelBtn').addEventListener('click', closeRemovalModal);
+    document.getElementById('returnBtn').addEventListener('click', () => submitRemoval('return'));
+    document.getElementById('removeForeverBtn').addEventListener('click', () => submitRemoval('remove'));
+    document.getElementById('removalModal').addEventListener('click', e => { if (e.target.id === 'removalModal') closeRemovalModal(); });
+
+    function openCensorModal(review) {
+        censorTarget = review;
+        censorShowingOriginal = false;
+        const ta = document.getElementById('censorText');
+        ta.value = review.censoredText || '';
+        ta.readOnly = false;
+        updateEyeBtn();
+        document.getElementById('censorModal').classList.add('open');
+    }
+    function closeCensorModal() {
+        censorTarget = null;
+        document.getElementById('censorModal').classList.remove('open');
+    }
+    function updateEyeBtn() {
+        const ta = document.getElementById('censorText');
+        const label = document.getElementById('censorEyeLabel');
+        const btn = document.getElementById('censorEyeBtn');
+        if (censorShowingOriginal) {
+            btn.classList.add('showing-original');
+            label.textContent = 'Скрыть исходник';
+            ta.value = censorTarget ? censorTarget.text : '';
+            ta.readOnly = true;
+        } else {
+            btn.classList.remove('showing-original');
+            label.textContent = 'Показать исходник';
+            ta.value = censorTarget ? (censorTarget.censoredText || '') : '';
+            ta.readOnly = false;
+        }
+    }
+    document.getElementById('censorEyeBtn').addEventListener('click', () => {
+        if (!censorTarget) return;
+        if (!censorShowingOriginal) censorTarget.censoredText = document.getElementById('censorText').value;
+        censorShowingOriginal = !censorShowingOriginal;
+        updateEyeBtn();
+    });
+    async function saveCensor() {
+        if (!censorTarget) return;
+        if (censorShowingOriginal) {
+            showNotification('Переключитесь в режим «зацензурено» для сохранения', 'error');
+            return;
+        }
+        const editedText = document.getElementById('censorText').value.trim();
+        if (!editedText) {
+            showNotification('Текст не может быть пустым', 'error');
+            return;
+        }
+        try {
+            const resp = await fetch(`/admin/reviews/moderation/api/${censorTarget.id}/censor`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': getCsrfToken(), 'X-CSRF-TOKEN': getCsrfToken() },
+                credentials: 'include',
+                body: JSON.stringify({ editedText })
+            });
+            if (!resp.ok) {
+                const err = await resp.json().catch(() => ({}));
+                throw new Error(err.message || `HTTP ${resp.status}`);
+            }
+            closeCensorModal();
+            showNotification('Отзыв зацензурен и опубликован', 'success');
+            await loadReviews();
+        } catch (e) { showNotification('Ошибка: ' + e.message, 'error'); }
+    }
+    document.getElementById('censorCancelBtn').addEventListener('click', closeCensorModal);
+    document.getElementById('censorSaveBtn').addEventListener('click', saveCensor);
+    document.getElementById('censorModal').addEventListener('click', e => { if (e.target.id === 'censorModal') closeCensorModal(); });
+
+    document.querySelectorAll('#status-tabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#status-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentStatus = btn.dataset.status;
+            currentPage = 1;
+            render();
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', loadReviews);
+    /*]]>*/
+</script>
+</body>
+</html>

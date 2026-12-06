@@ -2,97 +2,117 @@
 <html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Личный кабинет</title>
-    <link rel="stylesheet" th:href="@{/css/style.css}"> <!-- Ваш общий стиль -->
-    <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #333; }
-        .cabinet-container { background-color: #fff; padding: 30px 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 650px; }
-        h1 { text-align: center; color: #2c3e50; margin-bottom: 30px; font-size: 2em; }
-        .form-group { margin-bottom: 22px; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #495057; font-size: 0.95em; }
-        .form-group input[type="text"],
-        .form-group input[type="email"],
-        .form-group input[type="tel"],
-        .form-group input[type="number"],
-        .form-group select {
-            width: 100%; padding: 12px; border: 1px solid #ced4da;
-            border-radius: 5px; font-size: 1em; box-sizing: border-box;
-            transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
-        }
-        .form-group input:focus, .form-group select:focus { border-color: #80bdff; outline: 0; box-shadow: 0 0 0 .2rem rgba(0,123,255,.25); }
-        .form-group input[readonly] { background-color: #e9ecef; cursor: not-allowed; }
-        .btn-primary {
-            background-color: #007bff; border-color: #007bff; color: white; padding: 12px 20px;
-            font-size: 1.05em; border-radius: 5px; cursor: pointer; display: block; width: 100%;
-            margin-top: 25px; font-weight: 500; transition: background-color 0.2s;
-        }
-        .btn-primary:hover { background-color: #0056b3; border-color: #0056b3; }
-        .message { padding: 12px 15px; margin-bottom: 25px; border-radius: 5px; text-align: center; font-size: 0.95em; border: 1px solid transparent; }
-        .success-message { background-color: #d1e7dd; color: #0f5132; border-color: #badbcc; }
-        .error-message { background-color: #f8d7da; color: #842029; border-color: #f5c2c7; }
-        .navigation-links { margin-top: 30px; text-align: center; padding-top: 20px; border-top: 1px solid #eee; }
-        .navigation-links a, .navigation-links form button {
-            margin: 0 10px; color: #007bff; text-decoration: none; font-weight: 500;
-            padding: 8px 12px; border-radius: 4px; transition: background-color 0.2s, color 0.2s;
-        }
-        .navigation-links a:hover { background-color: #e9ecef; color: #0056b3; }
-        .navigation-links form button { background: none; border: 1px solid #007bff; cursor: pointer; font-size: inherit; }
-        .navigation-links form button:hover { background-color: #007bff; color:white; }
-        .form-hint { font-size: 0.85em; color: #6c757d; margin-top: 5px; }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/account-ui.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
-<body>
-<div class="cabinet-container">
-    <h1>Личный кабинет</h1>
+<body class="cab-page account-cab-page">
+<div class="cab-wrap">
 
-    <!-- Отображение flash-сообщений -->
-    <div th:if="${successMessage}" class="message success-message" th:text="${successMessage}"></div>
-    <div th:if="${errorMessage}" class="message error-message" th:text="${errorMessage}"></div>
+    <!-- Шапка -->
+    <header class="cab-head">
+        <div class="cab-crumbs"><a th:href="@{/}">Главная</a> / Личный кабинет</div>
+        <div class="cab-head-row">
+            <div>
+                <h1 class="cab-title">Личный кабинет</h1>
+                <p class="cab-subtitle">Профиль родителя / законного представителя</p>
+            </div>
+        </div>
+    </header>
 
-    <form th:action="@{/cabinet}" method="post" th:object="${profile}">
-        <!-- Скрытое поле для ID профиля, если он уже существует (необязательно, если логика обновления это обрабатывает) -->
-        <input type="hidden" th:if="*{id != null}" th:field="*{id}" />
+    <!-- Сообщения -->
+    <div th:if="${successMessage}" class="cab-alert cab-alert--success">
+        <i class="fas fa-check-circle"></i><span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}" class="cab-alert cab-alert--error">
+        <i class="fas fa-exclamation-circle"></i><span th:text="${errorMessage}"></span>
+    </div>
 
-        <div class="form-group">
-            <label for="name">Ваше имя:</label>
-            <!-- Предполагается, что объект 'user' (Login) также передается в модель -->
-            <input type="text" id="name" name="name" th:value="${user.name}" required class="form-control">
+    <!-- Резюме -->
+    <section class="cab-card">
+        <div class="cab-summary">
+            <div class="cab-avatar"><i class="fas fa-user"></i></div>
+            <div>
+                <h2 class="cab-summary-name" th:text="${user.name}">Имя</h2>
+                <p class="cab-summary-type" th:text="${user.email}">email</p>
+                <span class="status-badge status-badge--role"><i class="fas fa-user"></i> Родитель / представитель</span>
+            </div>
         </div>
-        <div class="form-group">
-            <label for="email">Email (нельзя изменить через кабинет):</label>
-            <input type="email" id="email" name="email" th:value="${user.email}" readonly class="form-control">
-            <div class="form-hint">Для смены email обратитесь в службу поддержки.</div>
-        </div>
-        <div class="form-group">
-            <label for="phone">Контактный телефон:</label>
-            <input type="tel" id="phone" name="phone" th:field="*{phone}" placeholder="+7 (XXX) XXX-XX-XX" class="form-control">
-        </div>
-        <div class="form-group">
-            <label for="diagnosis">Основная категория потребности/диагноз (для рекомендаций):</label>
-            <select id="diagnosis" name="diagnosis" th:field="*{diagnosis}" class="form-control">
-                <option value="">-- Не выбрано --</option>
-                <option value="educational">Образовательные потребности</option>
-                <option value="social">Социальная поддержка</option>
-                <option value="medical">Медицинские потребности</option>
-                <option value="legal">Юридическая помощь</option>
-                <option value="psychological">Психологическая поддержка</option>
-                <option value="commercial">Интересуют коммерческие услуги</option>
-                <!-- Добавьте другие релевантные категории, если они есть в вашей системе -->
-            </select>
-            <div class="form-hint">Это поможет нам подбирать наиболее релевантные услуги.</div>
-        </div>
-        <div class="form-group">
-            <label for="childAge">Возраст ребенка (если применимо, укажите только цифру):</label>
-            <input type="number" id="childAge" name="childAge" th:field="*{childAge}" min="0" max="23" placeholder="Например, 5" class="form-control">
-        </div>
+    </section>
 
-        <button type="submit" class="btn-primary">Сохранить изменения</button>
-    </form>
+    <!-- Ваши данные -->
+    <section class="cab-card">
+        <div class="cab-section-head">
+            <div class="cab-section-icon"><i class="fas fa-id-card"></i></div>
+            <h2>Ваши данные</h2>
+        </div>
+        <form th:action="@{/cabinet}" method="post" th:object="${profile}">
+            <input type="hidden" th:if="*{id != null}" th:field="*{id}"/>
 
-    <div class="navigation-links">
-        <a th:href="@{/}">Вернуться на карту</a>
-        <form th:action="@{/logout}" method="post" style="display: inline;">
-            <button type="submit">Выйти</button>
+            <div class="cab-form-group">
+                <label class="cab-label" for="name">Ваше имя</label>
+                <input class="cab-input" type="text" id="name" name="name" th:value="${user.name}" required>
+            </div>
+            <div class="cab-form-group">
+                <label class="cab-label" for="email">Email (нельзя изменить через кабинет)</label>
+                <input class="cab-input" type="email" id="email" name="email" th:value="${user.email}" readonly>
+                <p class="cab-help">Для смены email обратитесь в службу поддержки.</p>
+            </div>
+            <div class="cab-grid">
+                <div class="cab-form-group">
+                    <label class="cab-label" for="phone">Контактный телефон</label>
+                    <input class="cab-input" type="tel" id="phone" name="phone" th:field="*{phone}"
+                           placeholder="+7 (XXX) XXX-XX-XX">
+                </div>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="childAge">Возраст ребенка (если применимо)</label>
+                    <input class="cab-input" type="number" id="childAge" name="childAge" th:field="*{childAge}"
+                           min="0" max="23" placeholder="Например, 5">
+                </div>
+            </div>
+            <div class="cab-form-group">
+                <label class="cab-label" for="diagnosis">Основная категория потребности (для рекомендаций)</label>
+                <select class="cab-select" id="diagnosis" name="diagnosis" th:field="*{diagnosis}">
+                    <option value="">-- Не выбрано --</option>
+                    <option value="educational">Образовательные потребности</option>
+                    <option value="social">Социальная поддержка</option>
+                    <option value="medical">Медицинские потребности</option>
+                    <option value="legal">Юридическая помощь</option>
+                    <option value="psychological">Психологическая поддержка</option>
+                    <option value="commercial">Интересуют коммерческие услуги</option>
+                </select>
+                <p class="cab-help">Это поможет подбирать наиболее релевантные услуги.</p>
+            </div>
+
+            <button type="submit" class="cab-btn cab-btn--primary">
+                <i class="fas fa-save"></i> Сохранить изменения</button>
+        </form>
+    </section>
+
+    <!-- Стать поставщиком услуг -->
+    <section class="cab-card">
+        <div class="cab-section-head">
+            <div class="cab-section-icon is-amber"><i class="fas fa-briefcase"></i></div>
+            <h2>Вы оказываете услуги?</h2>
+        </div>
+        <p class="cab-help">
+            Создайте единый профиль поставщика услуг — организацию или частного специалиста.
+            Вид профиля и подтверждающие документы настраиваются в кабинете.
+        </p>
+        <form th:action="@{/cabinet/become-provider}" method="post" class="cab-actions">
+            <button type="submit" class="cab-btn cab-btn--primary">
+                <i class="fas fa-user-plus"></i> Стать поставщиком услуг</button>
+        </form>
+    </section>
+
+    <div class="cab-nav">
+        <a th:href="@{/}"><i class="fas fa-map"></i> Вернуться на карту</a>
+        <form th:action="@{/logout}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="cab-btn cab-btn--secondary">
+                <i class="fas fa-sign-out-alt"></i> Выйти</button>
         </form>
     </div>
 </div>

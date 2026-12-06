@@ -7,7 +7,6 @@ import com.social_navigator_ar.demo.model.Review;
 import com.social_navigator_ar.demo.repository.LoginRepository;
 import com.social_navigator_ar.demo.repository.MarkerRepository;
 import com.social_navigator_ar.demo.repository.ReviewRepository;
-import com.social_navigator_ar.demo.service.AdminNotificationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.BindingResult;
@@ -24,20 +23,20 @@ public class ReviewController {
     private final ReviewRepository reviewRepository;
     private final MarkerRepository markerRepository;
     private final LoginRepository loginRepository;
-    private final AdminNotificationService adminNotificationService;
 
     public ReviewController(
             ReviewRepository reviewRepository,
             MarkerRepository markerRepository,
-            LoginRepository loginRepository,
-            AdminNotificationService adminNotificationService
+            LoginRepository loginRepository
     ) {
         this.reviewRepository = reviewRepository;
         this.markerRepository = markerRepository;
         this.loginRepository = loginRepository;
-        this.adminNotificationService = adminNotificationService;
     }
 
+    /**
+     * Получает список отзывов для маркера в формате DTO
+     */
     @GetMapping("/marker/{markerId}")
     public ResponseEntity<List<ReviewDTO>> getReviewsByMarker(@PathVariable Long markerId) {
         try {
@@ -51,6 +50,9 @@ public class ReviewController {
         }
     }
 
+    /**
+     * Добавляет новый отзыв
+     */
     @PostMapping
     public ResponseEntity<ReviewDTO> addReview(
             @Valid @RequestBody Review review,
@@ -73,18 +75,14 @@ public class ReviewController {
         review.setMarker(marker);
         review.setCreatedAt(LocalDateTime.now());
 
+        // Сохраняем отзыв
         Review savedReview = reviewRepository.save(review);
 
-        String preview = AdminNotificationService.truncate(savedReview.getText(), 120);
-        adminNotificationService.record(
-                "REVIEW_ADDED",
-                "Пользователь " + user.getName() + " добавил отзыв на организацию «" + marker.getName() + "»"
-                        + (preview.isEmpty() ? "" : ": " + preview)
-        );
+        // Явно получаем данные, избегая ленивой загрузки
+        Long markerId = marker.getId();  // Уже загружен
+        String userName = user.getName(); // Уже загружен
 
-        Long markerId = marker.getId();
-        String userName = user.getName();
-
+        // Создаём DTO без вызова getMarker() / getUser()
         ReviewDTO dto = new ReviewDTO(
                 savedReview.getId(),
                 savedReview.getText(),

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Все пользователи — Админ-панель</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <style>
+        .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+        .search-input {
+            border: 1.5px solid var(--border-mid); background: #fff; border-radius: 14px; padding: 11px 14px;
+            font: inherit; font-size: 14px; color: var(--text-main); width: 320px; max-width: 100%;
+        }
+        .search-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31,91,255,.12); }
+        .toolbar .count { color: var(--text-muted); font-size: 13.5px; font-weight: 600; }
+        .table-card { background: #fff; border-radius: 22px; box-shadow: 0 6px 24px rgba(31,91,255,.08); border: 1px solid #fff; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: var(--accent-soft); color: #3a4a6b; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; text-align: left; padding: 15px 18px; white-space: nowrap; }
+        td { padding: 14px 18px; border-top: 1px solid var(--border-soft); vertical-align: middle; color: var(--text-body); }
+        tbody tr { transition: background .15s; }
+        tbody tr:hover { background: #f5f9ff; }
+        td.num { color: var(--text-muted); width: 52px; }
+        td.name { font-weight: 700; color: var(--text-main); }
+        td.email { word-break: break-all; }
+        td.muted { color: var(--text-muted); }
+        .tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: #e4edff; color: #1f5bff; white-space: nowrap; }
+        .no-results-row td { text-align: center; color: var(--text-muted); padding: 28px; }
+        .umc-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px 16px; border-radius: 999px;
+            font: inherit; font-size: 13px; font-weight: 700;
+            cursor: pointer; border: none;
+            background: #fff; color: var(--accent);
+            box-shadow: inset 0 0 0 1.5px var(--accent);
+            transition: background .15s;
+        }
+        .umc-btn:hover { background: var(--accent-soft); }
+        .empty-state {
+            background: rgba(255,255,255,.75); border: 2px dashed #bcd3ff;
+            border-radius: 22px; padding: 46px 22px; text-align: center;
+            color: var(--text-muted); font-size: 14px; grid-column: 1 / -1;
+        }
+        .empty-state strong { display: block; color: var(--text-main); font-size: 18px; margin-bottom: 6px; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(13,31,79,.55); backdrop-filter: blur(3px); z-index: 2000; }
+        .modal.open { display: flex; align-items: center; justify-content: center; }
+        .modal-content {
+            background: #fff; border-radius: 24px; padding: 26px 30px;
+            max-width: 520px; width: 90%;
+            box-shadow: 0 20px 50px rgba(13,31,79,.35);
+        }
+        .modal-content h3 { margin: 0 0 18px; font-weight: 500; font-size: 16px; color: var(--text-main); }
+        .modal-row { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); font-size: 14px; }
+        .modal-row:last-of-type { border-bottom: none; }
+        .modal-row .k { color: var(--text-muted); flex-shrink: 0; }
+        .modal-row .v { color: var(--text-main); font-weight: 600; text-align: right; word-break: break-word; }
+        .modal-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+        .modal-btn {
+            padding: 9px 18px; border-radius: 999px;
+            font: inherit; font-size: 13.5px; font-weight: 700;
+            cursor: pointer; border: none;
+            background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(31,91,255,.28);
+        }
+        .modal-btn:hover { background: #1747cc; }
+        .modal-loading { text-align: center; color: var(--text-muted); padding: 20px 0; }
+    </style>
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page">
+<div class="admin-layout">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('users')}"></aside>
+
+    <div class="main-area">
+        <header th:replace="~{fragments/admin-layout :: adminTopbar('Все пользователи')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <p class="subtitle">Подтверждённые пользователи сайта. Новые регистрации ждут звонка на странице «Верификация».</p>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="user-search" class="search-input" placeholder="Поиск по ФИО, email или телефону...">
+                <span class="count" id="user-count" th:text="'Всего пользователей: ' + ${#lists.size(users)}">Всего пользователей: 0</span>
+            </div>
+
+            <div class="table-card">
+                <table id="users-table">
+                    <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>ФИО</th>
+                        <th>Email</th>
+                        <th>Телефон</th>
+                        <th>Категория потребности</th>
+                        <th>Возраст ребёнка</th>
+                        <th>Дата регистрации</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u, it : ${users}" class="user-row">
+                        <td class="num" th:text="${it.count}">1</td>
+                        <td class="name" th:text="${u.name != null ? u.name : 'Без имени'}">ФИО</td>
+                        <td class="email" th:text="${u.email}">email@example.com</td>
+                        <td th:text="${u.phone != null and !u.phone.isEmpty() ? u.phone : '—'}">—</td>
+                        <td><span class="tag" th:if="${u.category != null and !u.category.isEmpty()}" th:text="${u.category}">Категория</span>
+                            <span class="muted" th:unless="${u.category != null and !u.category.isEmpty()}">—</span></td>
+                        <td th:text="${u.childAge != null ? u.childAge : '—'}">—</td>
+                        <td class="muted" th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'dd.MM.yyyy') : '—'}">—</td>
+                        <td><button type="button" class="umc-btn" th:attr="data-user-id=${u.id}">Подробнее</button></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(users)}" class="empty-row">
+                        <td colspan="8" style="text-align:center;padding:34px;color:#6b7a99;">
+                            <strong style="display:block;color:#0b1f44;font-size:17px;margin-bottom:4px;">Пользователей пока нет</strong>
+                            Подтверждённые пользователи появятся здесь после звонка администратора.
+                        </td>
+                    </tr>
+                    <tr id="no-results-row" class="no-results-row" style="display:none;"><td colspan="8">Ничего не найдено</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Модалка "Подробнее" -->
+<div id="userModal" class="modal">
+    <div class="modal-content">
+        <h3>Информация о пользователе</h3>
+
+        <div id="userModalBody">
+            <div class="modal-loading">Загрузка...</div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="modal-btn" onclick="closeUserModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+    }
+
+    function row(label, value) {
+        return `<div class="modal-row">
+                    <span class="k">${escapeHtml(label)}</span>
+                    <span class="v">${value === null || value === undefined || value === '' ? '—' : escapeHtml(value)}</span>
+                </div>`;
+    }
+
+    async function openUserModal(userId) {
+        const modal = document.getElementById('userModal');
+        const body = document.getElementById('userModalBody');
+        body.innerHTML = '<div class="modal-loading">Загрузка...</div>';
+        modal.classList.add('open');
+
+        try {
+            const resp = await fetch(`/admin/users/api/${userId}`, { credentials: 'include' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const u = await resp.json();
+
+            body.innerHTML = [
+                row('Имя:', u.name),
+                row('Email:', u.email),
+                row('Телефон:', u.phone),
+                row('Категория / диагноз:', u.diagnosis),
+                row('Возраст ребёнка:', u.childAge)
+            ].join('');
+        } catch (e) {
+            body.innerHTML = `<div class="modal-loading" style="color:#b4232a;">Ошибка загрузки: ${escapeHtml(e.message)}</div>`;
+        }
+    }
+
+    function closeUserModal() {
+        document.getElementById('userModal').classList.remove('open');
+    }
+
+    document.querySelectorAll('button[data-user-id]').forEach(btn => {
+        btn.addEventListener('click', () => openUserModal(btn.dataset.userId));
+    });
+
+    // поиск по таблице
+    const searchInput = document.getElementById('user-search');
+    if (searchInput) searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let visible = 0;
+        document.querySelectorAll('#users-table tbody tr.user-row').forEach(row => {
+            const ok = !q || row.textContent.toLowerCase().includes(q);
+            row.style.display = ok ? '' : 'none';
+            if (ok) visible++;
+        });
+        document.getElementById('no-results-row').style.display = visible === 0 ? '' : 'none';
+        document.getElementById('user-count').textContent = q ? ('Найдено: ' + visible) : document.getElementById('user-count').dataset.total;
+    });
+    const countEl = document.getElementById('user-count'); if (countEl) countEl.dataset.total = countEl.textContent;
+
+    document.getElementById('userModal').addEventListener('click', e => {
+        if (e.target.id === 'userModal') closeUserModal();
+    });
+</script>
+</body>
+</html>

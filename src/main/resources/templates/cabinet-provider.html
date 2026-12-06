@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security6">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/account-ui.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=c346c275-4f93-44c4-8aa1-f67dc426e367&lang=ru_RU"></script>
+</head>
+<body class="cab-page account-cab-page">
+<div class="cab-wrap">
+
+    <!-- Шапка -->
+    <header class="cab-head">
+        <div class="cab-crumbs"><a th:href="@{/}">Главная</a> / Личный кабинет</div>
+        <div class="cab-head-row">
+            <div>
+                <h1 class="cab-title" th:text="${profile.displayName ?: user.name}">Личный кабинет</h1>
+                <p class="cab-subtitle">
+                    <span class="status-badge status-badge--role" th:if="${profile.type.name() == 'ORGANIZATION'}">Организация</span>
+                    <span class="status-badge status-badge--role" th:if="${profile.type.name() == 'SPECIALIST'}">Частный специалист</span>
+                    &middot; <span th:text="${user.email}">email</span>
+                </p>
+            </div>
+        </div>
+        <nav class="cab-tabs">
+                <button type="button" class="cab-tab is-active" data-tab="profile">
+                    <i class="fas fa-id-card"></i> Профиль</button>
+                <button type="button" class="cab-tab" data-tab="docs">
+                    <i class="fas fa-file-alt"></i> Документы</button>
+                <button type="button" class="cab-tab" data-tab="map">
+                    <i class="fas fa-map-marker-alt"></i> Точка на карте</button>
+                <button type="button" class="cab-tab" data-tab="events">
+                    <i class="fas fa-calendar-star"></i> Мои мероприятия</button>
+            </nav>
+    </header>
+
+    <!-- Сообщения -->
+    <div th:if="${successMessage}" class="cab-alert cab-alert--success">
+        <i class="fas fa-check-circle"></i><span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}" class="cab-alert cab-alert--error">
+        <i class="fas fa-exclamation-circle"></i><span th:text="${errorMessage}"></span>
+    </div>
+    <div th:if="${profile.verificationStatus.name() == 'REJECTED' and profile.rejectReason != null}"
+         class="cab-alert cab-alert--error">
+        <i class="fas fa-times-circle"></i>
+        <div><strong>Причина отклонения:</strong> <span th:text="${profile.rejectReason}"></span></div>
+    </div>
+
+    <!-- Резюме профиля -->
+    <section class="cab-card">
+        <div class="cab-summary">
+            <div class="cab-avatar">
+                <i class="fas" th:classappend="${profile.type.name() == 'ORGANIZATION'} ? 'fa-building' : 'fa-user'"></i>
+            </div>
+            <div>
+                <h2 class="cab-summary-name" th:text="${profile.displayName ?: user.name}">Профиль</h2>
+                <p class="cab-summary-type">
+                    <span class="status-badge status-badge--role" th:if="${profile.type.name() == 'ORGANIZATION'}">Организация</span>
+                    <span class="status-badge status-badge--role" th:if="${profile.type.name() == 'SPECIALIST'}">Частный специалист</span>
+                </p>
+            </div>
+            <div class="cab-summary-actions">
+                <a id="landing-editor-link" class="cab-btn cab-btn--primary" href="/landings/editor">
+                    <i class="fas fa-layer-group"></i> Конструктор страницы</a>
+                <span th:if="${profile.verificationStatus.name() == 'PENDING'}"
+                      class="status-badge status-badge--pending"><i class="fas fa-clock"></i> На проверке</span>
+                <span th:if="${profile.verificationStatus.name() == 'VERIFIED'}"
+                      class="status-badge status-badge--verified"><i class="fas fa-check"></i> Верифицирован</span>
+                <span th:if="${profile.verificationStatus.name() == 'REJECTED'}"
+                      class="status-badge status-badge--rejected"><i class="fas fa-times"></i> Отклонено</span>
+                <form th:action="@{/cabinet/provider/submit}" method="post"
+                      th:if="${profile.verificationStatus.name() != 'PENDING'}">
+                    <button type="submit" class="cab-btn cab-btn--primary">
+                        <i class="fas fa-paper-plane"></i> Отправить на проверку</button>
+                </form>
+            </div>
+        </div>
+        <div class="cab-kv-list">
+            <span class="cab-kv"><i class="fas fa-phone"></i>
+                <span th:text="${profile.contactPhone ?: 'Телефон не указан'}"></span></span>
+            <span class="cab-kv"><i class="fas fa-envelope"></i>
+                <span th:text="${profile.contactEmail ?: user.email}"></span></span>
+            <span class="cab-kv"><i class="fas fa-map-marker-alt"></i>
+                <span th:text="${marker != null ? marker.name : 'Точка на карте не указана'}"></span></span>
+        </div>
+    </section>
+
+    <!-- ПАНЕЛЬ: Профиль -->
+    <div class="cab-panel is-active" id="panel-profile">
+        <section class="cab-card">
+            <div class="cab-section-head">
+                <div class="cab-section-icon"><i class="fas fa-id-card"></i></div>
+                <h2>Данные профиля</h2>
+            </div>
+
+            <form th:action="@{/cabinet/provider}" method="post">
+                <div class="cab-form-group">
+                    <label class="cab-label" for="type">Тип профиля</label>
+                    <select class="cab-select" id="type" name="type">
+                        <option value="ORGANIZATION"
+                                th:selected="${profile.type.name() == 'ORGANIZATION'}">Организация</option>
+                        <option value="SPECIALIST"
+                                th:selected="${profile.type.name() == 'SPECIALIST'}">Частный специалист</option>
+                    </select>
+                    <p class="cab-help" th:if="${profile.type.name() == 'SPECIALIST'}">
+                        Для частного специалиста подтверждающие документы обязательны.
+                    </p>
+                    <p class="cab-help" th:unless="${profile.type.name() == 'SPECIALIST'}">
+                        Для организации документы загружаются по желанию.
+                    </p>
+                </div>
+
+                <h3 class="cab-subheading">Основное</h3>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="displayName">Название / ФИО *</label>
+                    <input class="cab-input" type="text" id="displayName" name="displayName"
+                           th:value="${profile.displayName}" required>
+                </div>
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="contactPhone">Телефон</label>
+                        <input class="cab-input" type="tel" id="contactPhone" name="contactPhone"
+                               th:value="${profile.contactPhone}" placeholder="+7 (XXX) XXX-XX-XX">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="contactEmail">Email</label>
+                        <input class="cab-input" type="email" id="contactEmail" name="contactEmail"
+                               th:value="${profile.contactEmail}">
+                    </div>
+                </div>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="website">Сайт</label>
+                    <input class="cab-input" type="text" id="website" name="website"
+                           th:value="${profile.website}" placeholder="https://">
+                </div>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="description">Описание и услуги</label>
+                    <textarea class="cab-textarea" id="description" name="description" rows="4"
+                              th:text="${profile.description}"></textarea>
+                </div>
+
+                <h3 class="cab-subheading">Реквизиты и адрес</h3>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="legalName">Полное / юридическое название</label>
+                    <input class="cab-input" type="text" id="legalName" name="legalName"
+                           th:value="${profile.legalName}">
+                </div>
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="inn">ИНН</label>
+                        <input class="cab-input" type="text" id="inn" name="inn" th:value="${profile.inn}">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="ogrn">ОГРН</label>
+                        <input class="cab-input" type="text" id="ogrn" name="ogrn" th:value="${profile.ogrn}">
+                    </div>
+                </div>
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="legalAddress">Адрес</label>
+                        <input class="cab-input" type="text" id="legalAddress" name="legalAddress"
+                               th:value="${profile.legalAddress}">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="contactPerson">Контактное лицо</label>
+                        <input class="cab-input" type="text" id="contactPerson" name="contactPerson"
+                               th:value="${profile.contactPerson}">
+                    </div>
+                </div>
+
+                <h3 class="cab-subheading">Деятельность</h3>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="fullName">ФИО специалиста / представителя</label>
+                    <input class="cab-input" type="text" id="fullName" name="fullName"
+                           th:value="${profile.fullName}">
+                </div>
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="profession">Профессия</label>
+                        <input class="cab-input" type="text" id="profession" name="profession"
+                               th:value="${profile.profession}">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="specialization">Специализация</label>
+                        <input class="cab-input" type="text" id="specialization" name="specialization"
+                               th:value="${profile.specialization}">
+                    </div>
+                </div>
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="experienceYears">Опыт, лет</label>
+                        <input class="cab-input" type="number" id="experienceYears" name="experienceYears"
+                               min="0" max="80" th:value="${profile.experienceYears}">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="education">Образование</label>
+                        <input class="cab-input" type="text" id="education" name="education"
+                               th:value="${profile.education}">
+                    </div>
+                </div>
+
+                <button type="submit" class="cab-btn cab-btn--primary">
+                    <i class="fas fa-save"></i> Сохранить профиль</button>
+            </form>
+        </section>
+    </div>
+
+    <!-- ПАНЕЛЬ: Документы -->
+    <div class="cab-panel" id="panel-docs">
+        <section class="cab-card">
+            <div class="cab-section-head">
+                <div class="cab-section-icon is-violet"><i class="fas fa-file-alt"></i></div>
+                <h2>Подтверждающие документы</h2>
+            </div>
+            <p class="cab-help">
+                PDF, JPG или PNG, до 10 МБ на файл, до 10 файлов.
+                <span th:if="${profile.type.name() == 'SPECIALIST'}">Для специалиста нужен хотя бы один документ.</span>
+            </p>
+
+            <form th:action="@{/cabinet/provider/documents}" method="post" enctype="multipart/form-data">
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="docType">Тип документа</label>
+                        <select class="cab-select" id="docType" name="docType">
+                            <option value="DIPLOMA">Диплом</option>
+                            <option value="CERTIFICATE">Сертификат</option>
+                            <option value="LICENSE">Лицензия</option>
+                            <option value="OTHER">Прочее</option>
+                        </select>
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="title">Название (необязательно)</label>
+                        <input class="cab-input" type="text" id="title" name="title">
+                    </div>
+                </div>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="file">Файл</label>
+                    <input class="cab-input" type="file" id="file" name="file"
+                           accept=".pdf,.jpg,.jpeg,.png" required>
+                </div>
+                <button type="submit" class="cab-btn cab-btn--secondary">
+                    <i class="fas fa-upload"></i> Загрузить документ</button>
+            </form>
+
+            <div th:if="${#lists.isEmpty(documents)}" class="cab-help">Документы ещё не загружены.</div>
+            <ul class="doc-list" th:unless="${#lists.isEmpty(documents)}">
+                <li class="doc-item" th:each="doc : ${documents}">
+                    <div class="doc-item__info">
+                        <strong th:text="${doc.title ?: doc.originalFilename}">Файл</strong>
+                        <span class="doc-item__meta">
+                            <span th:text="${doc.docType}">DIPLOMA</span> &middot;
+                            <span th:text="${doc.sizeBytes != null ? (doc.sizeBytes / 1024) + ' КБ' : '0 КБ'}">0 КБ</span>
+                        </span>
+                    </div>
+                    <div class="doc-item__actions">
+                        <a class="cab-btn cab-btn--secondary"
+                           th:href="@{'/cabinet/provider/documents/' + ${doc.id} + '/file'}">
+                            <i class="fas fa-download"></i> Скачать</a>
+                        <form th:action="@{'/cabinet/provider/documents/' + ${doc.id} + '/delete'}" method="post"
+                              onsubmit="return confirm('Удалить документ?');">
+                            <button type="submit" class="cab-btn cab-btn--danger">
+                                <i class="fas fa-trash"></i> Удалить</button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <!-- ПАНЕЛЬ: Точка на карте -->
+    <div class="cab-panel" id="panel-map">
+        <section class="cab-card">
+            <div class="cab-section-head">
+                <div class="cab-section-icon is-green"><i class="fas fa-map-marked-alt"></i></div>
+                <h2>Точка на карте</h2>
+            </div>
+            <p class="cab-help">
+                Выберите точку в пределах Астраханской области: задайте новую (клик по карте или поиск по адресу)
+                или привяжите существующую свободную точку. Точка станет видимой после верификации.
+            </p>
+
+            <div th:if="${marker != null}" class="cab-current-point">
+                <i class="fas fa-map-marker-alt"></i>
+                <span th:text="${marker.name}">Точка</span>
+                (<span th:text="${marker.latitude}">0</span>,
+                <span th:text="${marker.longitude}">0</span><span th:if="${marker.address != null}"
+                      th:text="${', ' + marker.address}"></span>)
+            </div>
+
+            <form th:action="@{/cabinet/provider/marker}" method="post" id="marker-form">
+                <div class="cab-form-group">
+                    <label class="cab-label" for="existingMarkerId">Существующая свободная точка</label>
+                    <select class="cab-select" id="existingMarkerId" name="existingMarkerId">
+                        <option value="">— не выбрано, задаю новую точку ниже —</option>
+                        <option th:each="fm : ${freeMarkers}"
+                                th:value="${fm.id}"
+                                th:text="${fm.name + (fm.address != null ? ' (' + fm.address + ')' : '')}">Точка</option>
+                    </select>
+                </div>
+                <div class="cab-form-group">
+                    <label class="cab-label" for="marker-address-input">Или найдите адрес новой точки</label>
+                    <div class="cab-inline">
+                        <input class="cab-input" type="text" id="marker-address-input"
+                               placeholder="Например: г. Астрахань, ул. Ленина, 1">
+                        <button type="button" class="cab-btn cab-btn--secondary" id="geocode-btn">
+                            <i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+
+                <div id="cab-map" class="cab-map"></div>
+
+                <input type="hidden" name="latitude" id="marker-lat"
+                       th:value="${marker != null ? marker.latitude : ''}">
+                <input type="hidden" name="longitude" id="marker-lon"
+                       th:value="${marker != null ? marker.longitude : ''}">
+
+                <div class="cab-grid">
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="pointName">Название точки (необязательно)</label>
+                        <input class="cab-input" type="text" id="pointName" name="pointName"
+                               th:value="${marker != null ? marker.name : ''}">
+                    </div>
+                    <div class="cab-form-group">
+                        <label class="cab-label" for="address">Адрес (необязательно)</label>
+                        <input class="cab-input" type="text" id="address" name="address"
+                               th:value="${marker != null ? marker.address : ''}">
+                    </div>
+                </div>
+                <button type="submit" class="cab-btn cab-btn--primary">
+                    <i class="fas fa-save"></i> Сохранить точку</button>
+            </form>
+        </section>
+    </div>
+
+    <!-- ПАНЕЛЬ: Мои мероприятия (микросервис «Дайджест мероприятий») -->
+    <div class="cab-panel" id="panel-events">
+        <section class="cab-card">
+            <div class="cab-section-head">
+                <div class="cab-section-icon is-green"><i class="fas fa-calendar-star"></i></div>
+                <h2>Мои мероприятия</h2>
+            </div>
+            <p class="cab-help">
+                Создание событий, продажа билетов, статистика с учётом комиссии сайта
+                и отметка прихода участников. Раздел работает на микросервисе
+                «Дайджест мероприятий» и открывается прямо здесь.
+            </p>
+            <iframe id="digest-events-frame"
+                    title="Мои мероприятия"
+                    style="width:100%;height:720px;border:1px solid #E8EDF5;border-radius:14px;background:#F6F8FC;"
+                    th:attr="data-src=@{/digest/organizer(embed=true)}"></iframe>
+        </section>
+    </div>
+
+    <div class="cab-nav">
+        <a th:href="@{/}"><i class="fas fa-map"></i> На карту</a>
+        <form th:action="@{/logout}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="cab-btn cab-btn--secondary">
+                <i class="fas fa-sign-out-alt"></i> Выйти</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var landingEditorLink = document.getElementById('landing-editor-link');
+        if (landingEditorLink && window.location.port === '8086') {
+            landingEditorLink.href = window.location.protocol + '//' + window.location.hostname + ':8088/landings/editor';
+        }
+        var tabs = document.querySelectorAll('.cab-tab');
+        var panels = document.querySelectorAll('.cab-panel');
+
+        var mapInitialized = false;
+        function initCabMap() {
+            if (mapInitialized) return;
+            var latEl = document.getElementById('marker-lat');
+            var lonEl = document.getElementById('marker-lon');
+            var addrEl = document.getElementById('address');
+            var existingEl = document.getElementById('existingMarkerId');
+            if (!latEl || !lonEl) return;
+            mapInitialized = true;
+
+            ymaps.ready(function () {
+                var startLat = parseFloat(latEl.value) || 46.3494;
+                var startLon = parseFloat(lonEl.value) || 48.0492;
+                var map = new ymaps.Map('cab-map', {
+                    center: [startLat, startLon],
+                    zoom: 12,
+                    controls: ['zoomControl', 'searchControl']
+                });
+
+                var placemark = null;
+                function setPoint(coords) {
+                    latEl.value = coords[0].toFixed(6);
+                    lonEl.value = coords[1].toFixed(6);
+                    if (existingEl) existingEl.value = '';
+                    if (placemark) {
+                        placemark.geometry.setCoordinates(coords);
+                    } else {
+                        placemark = new ymaps.Placemark(coords, {}, { draggable: true });
+                        placemark.events.add('dragend', function (e) {
+                            var c = e.get('target').geometry.getCoordinates();
+                            latEl.value = c[0].toFixed(6);
+                            lonEl.value = c[1].toFixed(6);
+                        });
+                        map.geoObjects.add(placemark);
+                    }
+                }
+
+                if (latEl.value && lonEl.value) {
+                    setPoint([parseFloat(latEl.value), parseFloat(lonEl.value)]);
+                }
+
+                map.events.add('click', function (e) {
+                    setPoint(e.get('coords'));
+                });
+
+                var geocodeBtn = document.getElementById('geocode-btn');
+                if (geocodeBtn) {
+                    geocodeBtn.addEventListener('click', function () {
+                        var query = document.getElementById('marker-address-input').value || addrEl.value;
+                        if (!query) return;
+                        ymaps.geocode(query).then(function (res) {
+                            var first = res.geoObjects.get(0);
+                            if (first) {
+                                var coords = first.geometry.getCoordinates();
+                                setPoint(coords);
+                                addrEl.value = first.getAddressLine();
+                                map.setCenter(coords, 15);
+                            }
+                        });
+                    });
+                }
+            });
+        }
+
+        // Микросервис «Дайджест мероприятий»: iframe грузится лениво при открытии вкладки.
+        var digestFrameLoaded = false;
+        function initDigestFrame() {
+            if (digestFrameLoaded) return;
+            var frame = document.getElementById('digest-events-frame');
+            if (frame && !frame.getAttribute('src')) {
+                frame.setAttribute('src', frame.getAttribute('data-src'));
+                digestFrameLoaded = true;
+            }
+        }
+
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                var name = tab.getAttribute('data-tab');
+                tabs.forEach(function (t) { t.classList.remove('is-active'); });
+                panels.forEach(function (p) { p.classList.remove('is-active'); });
+                tab.classList.add('is-active');
+                var panel = document.getElementById('panel-' + name);
+                if (panel) { panel.classList.add('is-active'); }
+                if (name === 'map') { initCabMap(); }
+                if (name === 'events') { initDigestFrame(); }
+            });
+        });
+    });
+</script>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,183 @@
+/* ============================================================================
+   Тема «Социальный навигатор» — оформление в стиле презентации проекта:
+   белый и голубой, размытый светлый фон, яркие синие акценты, скруглённые карточки.
+   Подключается ПОСЛЕДНИМ на каждой странице и переопределяет цвета.
+   Иконки — только картинки (PNG), без SVG и без символов-иконок.
+   ============================================================================ */
+:root {
+    --brand: #1f5bff;
+    --brand-600: #1747d1;
+    --brand-700: #0b2a7a;
+    --brand-sky: #00a3ff;
+    --brand-100: #eaf2ff;
+    --brand-200: #d6e6ff;
+    --ink: #0b1f44;
+    --ink-soft: #3a4a6b;
+    --muted: #6b7a99;
+    --line: #dbe7ff;
+    --radius: 18px;
+    --shadow-soft: 0 10px 30px rgba(31, 91, 255, .10);
+    --shadow-card: 0 6px 22px rgba(31, 91, 255, .12);
+
+    /* переменные админ-страниц */
+    --bg-app: #eef4ff;
+    --bg-card: #ffffff;
+    --border-soft: #e1ebff;
+    --border-mid: #cfdcf5;
+    --text-main: #0b1f44;
+    --text-body: #26324d;
+    --text-muted: #6b7a99;
+    --accent: #1f5bff;
+    --accent-soft: #eaf2ff;
+    --success: #12a37f;
+    --warning: #f59e0b;
+    --danger: #e5484d;
+}
+
+html, body {
+    font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: var(--text-body);
+}
+
+/* мягкий размытый фон (как в презентации) */
+body.themed, body {
+    background: #eef4ff url('/help-assets/images/bg-light.jpg') center top / cover fixed no-repeat;
+}
+
+::selection { background: var(--brand-200); }
+a { color: var(--brand); }
+a:hover { color: var(--brand-600); }
+
+/* ---------- страницы входа и регистрации ---------- */
+.auth-container {
+    background: rgba(255, 255, 255, .92) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 20px 50px rgba(31, 91, 255, .18) !important;
+    border: 1px solid #fff;
+}
+.auth-container .auth-logo { display: block; width: 76px; height: 76px; margin: 0 auto 14px; }
+.auth-container h1 { color: var(--ink) !important; font-weight: 700 !important; letter-spacing: .2px; }
+.auth-container label { color: var(--ink-soft) !important; font-weight: 600; font-size: 14px !important; }
+.auth-container input[type="email"], .auth-container input[type="password"],
+.auth-container input[type="text"], .auth-container input[type="tel"] {
+    border: 1.5px solid var(--line) !important; border-radius: 12px !important; background: #f8fbff;
+}
+.auth-container input:focus { border-color: var(--brand) !important; box-shadow: 0 0 0 4px rgba(31, 91, 255, .12); background: #fff; }
+.auth-container .btn {
+    background: linear-gradient(135deg, #3d7bff, #1f5bff 55%, #1747d1) !important;
+    border-radius: 12px !important; font-weight: 700 !important; letter-spacing: .3px;
+    box-shadow: 0 8px 20px rgba(31, 91, 255, .30);
+    transition: transform .15s, box-shadow .15s;
+}
+.auth-container .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(31, 91, 255, .38); }
+.auth-container .links a { color: var(--brand) !important; font-weight: 600; }
+
+/* ---------- кнопки и поля на остальных страницах ---------- */
+.btn-primary, button.btn-primary {
+    background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1) !important;
+    border-color: transparent !important; color: #fff !important; border-radius: 12px;
+}
+.btn-primary:hover { filter: brightness(1.06); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand) !important; box-shadow: 0 0 0 3px rgba(31, 91, 255, .14); }
+
+/* ---------- главная карта: иконки категорий услуг — картинки ---------- */
+.service-icon-wrapper { background: none !important; box-shadow: none !important; padding: 0 !important; overflow: hidden; border-radius: 14px; }
+.service-icon-wrapper img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- админ-панель: боковое меню как на обложке презентации ---------- */
+.admin-sidebar {
+    background: linear-gradient(185deg, #2f6bff 0%, #1f5bff 38%, #1747d1 72%, #0b2a7a 100%) !important;
+    color: #fff !important;
+    box-shadow: 8px 0 30px rgba(11, 42, 122, .18);
+}
+.admin-sidebar .sidebar-brand {
+    color: #fff !important; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; font-size: 15px; line-height: 1.25;
+    display: flex; align-items: center; gap: 12px;
+}
+.admin-sidebar .brand-mark {
+    width: 40px !important; height: 40px !important; border-radius: 50% !important; flex-shrink: 0;
+    background: url('/help-assets/images/logo-compass.png') center / contain no-repeat !important; box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+.admin-sidebar .nav-group-title { color: rgba(255, 255, 255, .62) !important; letter-spacing: 1px; }
+.admin-sidebar .nav-item {
+    color: rgba(255, 255, 255, .92) !important; border-radius: 12px !important; transition: background .15s, transform .15s;
+}
+.admin-sidebar .nav-item:hover { background: rgba(255, 255, 255, .14) !important; color: #fff !important; }
+.admin-sidebar .nav-item.active {
+    background: #fff !important; color: var(--brand) !important; font-weight: 700; box-shadow: 0 6px 16px rgba(11, 42, 122, .25);
+}
+.admin-sidebar .nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; }
+.admin-sidebar .nav-icon img { width: 18px; height: 18px; display: block; }
+.admin-sidebar .nav-badge { background: #fff !important; color: var(--brand) !important; font-weight: 800; }
+.admin-sidebar .nav-item.active .nav-badge { background: var(--brand) !important; color: #fff !important; }
+.admin-sidebar .logout-btn {
+    color: #fff !important; background: rgba(255, 255, 255, .14) !important; border: 1px solid rgba(255, 255, 255, .25) !important;
+    border-radius: 12px !important; display: flex; align-items: center; gap: 10px; justify-content: center;
+}
+.admin-sidebar .logout-btn:hover { background: rgba(255, 255, 255, .24) !important; }
+.admin-sidebar .logout-btn .nav-icon img { width: 18px; height: 18px; }
+
+.topbar {
+    background: rgba(255, 255, 255, .78) !important; backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line) !important;
+}
+.topbar .profile-avatar, .profile-avatar {
+    background: url('/help-assets/images/avatars/default.png') center / cover no-repeat !important; color: transparent !important;
+    font-size: 0 !important; border-radius: 14px !important;
+}
+.page-header h2, .content h2 { color: var(--ink); font-weight: 800; }
+.content .greeting { color: var(--muted); }
+
+/* ---------- кнопки-картинки (вместо символов ✎ ✓ ✕) ---------- */
+.ico-img { width: 16px; height: 16px; display: block; margin: auto; pointer-events: none; }
+.profile-edit-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.profile-edit-btn:hover .ico-img { filter: brightness(0) invert(1); }
+.edit-btn, .delete-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* иконка меню: белая обычная, синяя у активного пункта */
+.admin-sidebar .nav-item .i-b { display: none; }
+.admin-sidebar .nav-item.active .i-b { display: block; }
+.admin-sidebar .nav-item.active .i-w { display: none; }
+
+
+/* ============================================================================
+   УВЕДОМЛЕНИЯ: единый вид во всём сайте — белая карточка с синим акцентом, всегда СВЕРХУ экрана.
+   Без разноцветья: «успех» и «ошибка» отличаются только значком.
+   ============================================================================ */
+.toast-stack {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10000;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: min(560px, 92vw); pointer-events: none;
+}
+.toast {
+    position: relative; overflow: hidden; pointer-events: auto; width: 100%;
+    display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 18px;
+    background: rgba(255, 255, 255, .97); border: 1px solid #dbe7ff; border-radius: 18px;
+    box-shadow: 0 16px 40px rgba(31, 91, 255, .22);
+    animation: toast-in .38s cubic-bezier(.2, .8, .2, 1) both;
+}
+.toast::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg, #3d7bff, #1f5bff); }
+.toast::after { content: ""; position: absolute; left: 5px; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #00a3ff, #1f5bff);
+    transform-origin: left; animation: toast-bar var(--toast-ms, 6000ms) linear both; opacity: .55; }
+.toast-ico { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1); box-shadow: 0 6px 14px rgba(31, 91, 255, .32); }
+.toast-ico img { width: 17px; height: 17px; display: block; }
+.toast-text { flex: 1; font-size: 14.5px; line-height: 1.4; font-weight: 600; color: #0b1f44; word-break: break-word; }
+.toast-x { border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; color: #8aa0d0; padding: 0 6px; transition: color .15s; }
+.toast-x:hover { color: #1f5bff; }
+.toast.out { animation: toast-out .26s ease both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-14px) scale(.97); } }
+@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* прежние уведомления на других страницах приводим к тому же виду (без зелёного/красного/жёлтого) */
+.notification, .cabinet-notification, .vtoast {
+    top: 18px !important;
+    background: rgba(255, 255, 255, .97) !important; color: #0b1f44 !important;
+    border: 1px solid #dbe7ff !important; border-left: 5px solid #1f5bff !important; border-radius: 16px !important;
+    box-shadow: 0 16px 40px rgba(31, 91, 255, .22) !important; font-weight: 600 !important; z-index: 10000 !important;
+}
+.error-notification, .success-notification, .cabinet-notification.success, .cabinet-notification.error {
+    background: rgba(255, 255, 255, .97) !important; color: #0b1f44 !important;
+    border: 1px solid #dbe7ff !important; border-left: 5px solid #1f5bff !important;
+}

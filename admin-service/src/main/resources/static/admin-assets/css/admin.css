@@ -1,0 +1,98 @@
+/* ============================================================================
+   ADMIN — общий каркас всех страниц админ-панели: сайдбар, верхняя панель, контент.
+   Подключается на каждой админ-странице ПЕРЕД theme.css. Сайдбар один и тот же везде
+   (fragments/admin-layout.html) и никогда не скроллится: пункты сжимаются по высоте окна.
+   ============================================================================ */
+:root {
+    --sidebar-width: 264px;
+    --topbar-height: 70px;
+    --bg-card: #ffffff;
+    --border-soft: #e1ebff;
+    --border-mid: #cfdcf5;
+    --text-main: #0b1f44;
+    --text-body: #26324d;
+    --text-muted: #6b7a99;
+    --accent: #1f5bff;
+    --accent-soft: #eaf2ff;
+    --sky: #2ea6ff;
+    --success: #12a37f;
+    --warning: #f59e0b;
+    --danger: #e5484d;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100vh; }
+body.admin-page { font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: var(--text-body); }
+
+/* ---------- каркас ---------- */
+.admin-layout { display: flex; min-height: 100vh; }
+.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.content { padding: 26px 32px 70px; width: 100%; max-width: 1560px; }
+.page-header { margin-bottom: 20px; }
+.page-header .subtitle, .page-header .greeting { margin: 0; font-size: 14.5px; color: var(--text-muted); }
+
+/* ---------- сайдбар: белый с голубыми разводами, БЕЗ прокрутки ---------- */
+.admin-sidebar {
+    width: var(--sidebar-width); flex-shrink: 0; position: sticky; top: 0;
+    height: 100vh; overflow: hidden;                      /* никакого скролла */
+    display: flex; flex-direction: column;
+    padding: clamp(12px, 2.4vh, 24px) 16px clamp(10px, 2vh, 18px);
+}
+.sidebar-brand { display: flex; align-items: center; gap: 12px; margin: 0 0 clamp(8px, 2vh, 22px); padding: 6px 8px; flex-shrink: 0; }
+.sidebar-nav { flex: 1; min-height: 0; overflow: hidden; }
+.nav-group { margin-top: clamp(6px, 1.7vh, 18px); }
+.nav-group-title { font-size: 11px; text-transform: uppercase; margin: 0 12px clamp(3px, .8vh, 8px); font-weight: 700; }
+.nav-item {
+    display: flex; align-items: center; gap: 12px; text-decoration: none; margin-bottom: 3px;
+    padding: clamp(5px, 1.1vh, 10px) 12px; font-size: clamp(13px, 1.75vh, 14.5px);
+}
+.nav-badge { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.sidebar-footer { margin-top: clamp(8px, 1.6vh, 18px); flex-shrink: 0; }
+.logout-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: clamp(8px, 1.2vh, 11px) 14px; cursor: pointer; font: inherit; font-weight: 600; }
+
+/* низкие окна: убираем заголовки групп и ужимаем пункты, чтобы всё равно влезло */
+@media (max-height: 660px) { .nav-group-title { display: none; } .nav-group { margin-top: 6px; } }
+@media (max-height: 540px) { .nav-item { padding: 4px 10px; margin-bottom: 1px; } .sidebar-brand { display: none; } }
+
+body.admin-page .admin-sidebar {
+    background: #fff url('/admin-assets/images/bg-sidebar.jpg') center top / cover no-repeat !important;
+    color: var(--brand) !important; box-shadow: 8px 0 30px rgba(31, 91, 255, .10) !important; border-right: 1px solid #e4edff;
+}
+body.admin-page .admin-sidebar .sidebar-brand {
+    color: var(--brand) !important; text-decoration: none; cursor: pointer; border-radius: 16px; font-size: 15px; line-height: 1.25;
+    transition: background .15s, transform .15s;
+}
+body.admin-page .admin-sidebar .sidebar-brand:hover { background: rgba(255, 255, 255, .75); transform: translateX(2px); }
+body.admin-page .admin-sidebar .brand-mark { box-shadow: 0 4px 14px rgba(31, 91, 255, .3) !important; }
+body.admin-page .admin-sidebar .nav-group-title { color: #6d89c9 !important; }
+body.admin-page .admin-sidebar .nav-item { color: var(--brand) !important; font-weight: 600; border-radius: 12px !important; }
+body.admin-page .admin-sidebar .nav-item:hover { background: rgba(255, 255, 255, .85) !important; color: var(--brand-600) !important; }
+body.admin-page .admin-sidebar .nav-item.active {
+    background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1) !important; color: #fff !important;
+    box-shadow: 0 8px 18px rgba(31, 91, 255, .35) !important; font-weight: 700;
+}
+body.admin-page .admin-sidebar .nav-badge { background: var(--brand) !important; color: #fff !important; }
+body.admin-page .admin-sidebar .nav-item.active .nav-badge { background: #fff !important; color: var(--brand) !important; }
+/* иконки: синие на белом, белые на активном пункте */
+body.admin-page .admin-sidebar .nav-item .i-w { display: none; }
+body.admin-page .admin-sidebar .nav-item .i-b { display: block; }
+body.admin-page .admin-sidebar .nav-item.active .i-w { display: block; }
+body.admin-page .admin-sidebar .nav-item.active .i-b { display: none; }
+body.admin-page .admin-sidebar .logout-btn { color: var(--brand) !important; background: rgba(255, 255, 255, .85) !important; border: 1.5px solid var(--brand-200) !important; border-radius: 12px !important; }
+body.admin-page .admin-sidebar .logout-btn:hover { background: #fff !important; border-color: var(--brand) !important; }
+
+/* ---------- верхняя панель ---------- */
+.topbar { height: var(--topbar-height); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 20; }
+body.admin-page .topbar { background: rgba(255, 255, 255, .8) !important; }
+.topbar-title { margin: 0; font-size: 24px; font-weight: 800; color: var(--ink); letter-spacing: .2px; }
+.topbar-profile { display: flex; align-items: center; gap: 12px; }
+.profile-avatar { width: 42px; height: 42px; box-shadow: 0 4px 12px rgba(31, 91, 255, .25); }
+.profile-meta { display: flex; flex-direction: column; line-height: 1.25; }
+.profile-meta-name { font-weight: 700; color: var(--ink); font-size: 14px; }
+.profile-meta-role { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 900px) {
+    .admin-sidebar { display: none; }
+    .content { padding: 20px 16px 60px; }
+    .topbar { padding: 0 16px; }
+}

@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <title>Социальный навигатор</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/faq-fab.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <script src="https://api-maps.yandex.ru/2.1/?apikey=c346c275-4f93-44c4-8aa1-f67dc426e367&lang=ru_RU" type="text/javascript"></script>
 </head>
 <body>
@@ -83,6 +84,11 @@
 
     <div id="main-content">
         <button id="toggle-sidebar">☰</button>
+        <!-- Переход в микросервис «Дайджест мероприятий» (на карте, рядом с меню) -->
+        <a th:href="@{/digest}" class="digest-cta" title="Афиша событий и билеты">
+            <i class="fas fa-calendar-star"></i>
+            <span>Дайджест мероприятий</span>
+        </a>
         <button id="auth-action-button" class="auth-button">👤</button>
 
 
@@ -152,7 +158,7 @@
             </div>
         </div>
 
-        <!-- Стрелка скрытия панели — отдельный фиксированный элемент, не скроллится вместе с панелью -->
+        <!-- Стрелка скрытия панели — отдельный фиксированный элемент (должен идти сразу после панели) -->
         <button id="info-panel-close-btn" class="info-panel-close" title="Скрыть панель">
             <i class="fas fa-chevron-left"></i>
         </button>
@@ -164,27 +170,11 @@
                     style="margin-left: 15px; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #856404; float: right; line-height: 1;">×</button>
         </div>
 
-        <!-- Чат-бот -->
-        <div id="chatbot-container" class="chatbot-container">
-            <div class="chatbot-toggle">
-                <i class="fas fa-comment-dots"></i>
-            </div>
-            <div class="chatbot-window">
-                <div class="chatbot-header">
-                    <h4>Помощь</h4>
-                    <button class="chatbot-close">×</button>
-                </div>
-                <div class="chatbot-messages" id="chatbot-messages">
-                    <div class="chatbot-message bot">
-                        Здравствуйте! Чем могу помочь?
-                    </div>
-                </div>
-                <div class="chatbot-input">
-                    <textarea id="chatbot-text" placeholder="Введите ваше сообщение..." rows="2"></textarea>
-                    <button id="chatbot-send" class="btn">Отправить</button>
-                </div>
-            </div>
-        </div>
+        <!-- Кнопка «Есть вопросы?» -> страница помощи (микросервис ai-service) -->
+        <a class="faq-fab" th:href="@{/help}" aria-label="Есть вопросы?">
+            <span class="faq-fab-ico"><img th:src="@{/images/faq.png}" alt="FAQ"></span>
+            <span class="faq-fab-text">Есть вопросы?</span>
+        </a>
 
         <div id="map-container" style="position: relative;">
             <div id="map" style="width: 100%; height: 100vh;"></div>
@@ -198,7 +188,107 @@
         </div>
     </div>
 
-    <!-- Модальное окно для просмотра изображения на весь экран -->
+<div id="markerFormModal" class="modal marker-form-modal">
+    <div class="marker-form-modal-content">
+        <span class="close-btn" id="markerFormCloseBtn">×</span>
+        <h3 id="markerFormTitle">Новая организация</h3>
+        <form id="markerForm">
+            <input type="hidden" id="markerFormId">
+            <input type="hidden" id="markerFormLat">
+            <input type="hidden" id="markerFormLng">
+            <div class="form-group">
+                <label for="markerFormName">Название*</label>
+                <input type="text" id="markerFormName" maxlength="255" required>
+            </div>
+            <div class="form-group">
+                <label for="markerFormAddress">Адрес</label>
+                <input type="text" id="markerFormAddress" maxlength="255">
+            </div>
+            <div class="form-group">
+                <label for="markerFormDiagnosis">Категория услуги</label>
+                <select id="markerFormDiagnosis">
+                    <option value="">-- Не выбрано --</option>
+                    <option value="educational">Образовательные</option>
+                    <option value="social">Социальные</option>
+                    <option value="medical">Медицинские</option>
+                    <option value="legal">Юридические</option>
+                    <option value="psychological">Психологические</option>
+                    <option value="commercial">Коммерческие</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="markerFormAge">Возрастная группа</label>
+                <select id="markerFormAge">
+                    <option value="">-- Не выбрано --</option>
+                    <option value="0-3">0-3 года</option>
+                    <option value="4-6">4-6 лет</option>
+                    <option value="7-12">7-12 лет</option>
+                    <option value="13-17">13-17 лет</option>
+                    <option value="18-23">18-23 года</option>
+                    <option value="24+">24 года и старше</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="markerFormPhone">Телефон</label>
+                <input type="text" id="markerFormPhone" maxlength="20">
+            </div>
+            <div class="form-group">
+                <label for="markerFormEmail">Email</label>
+                <input type="email" id="markerFormEmail" maxlength="100">
+            </div>
+            <div class="form-group">
+                <label>Фотографии</label>
+                <div id="markerFormExistingImages" class="marker-form-existing-images"></div>
+                <input type="file" id="markerFormPhotos" accept="image/*" multiple>
+                <div class="form-hint">После выбора фото откроется окно обрезки под размер карточки — полная версия фото сохранится и будет доступна в полноэкранном просмотре.</div>
+            </div>
+            <div id="markerFormError" class="validation-error" style="display:none;"></div>
+            <div class="marker-form-actions">
+                <button type="button" class="btn" id="markerFormCancelBtn">Отмена</button>
+                <button type="submit" class="btn btn-primary" id="markerFormSubmitBtn">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно обрезки фото под размер карточки -->
+<div id="cropPhotoModal" class="modal crop-modal">
+    <div class="crop-modal-content">
+        <h3>Обрезка фото</h3>
+        <p class="crop-modal-hint">Выделите область, потяните за края рамки, приблизьте колёсиком мыши. Так фото будет выглядеть на карточке организации.</p>
+        <div class="crop-modal-canvas-wrap">
+            <img id="cropModalImage" alt="Обрезка фото">
+        </div>
+        <div class="crop-modal-actions">
+            <button type="button" class="btn" id="cropModalSkipBtn">Пропустить это фото</button>
+            <button type="button" class="btn btn-primary" id="cropModalConfirmBtn">Обрезать и добавить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выбора действия при клике на маркер в режиме редактирования -->
+<div id="markerActionModal" class="modal marker-action-modal">
+    <div class="marker-action-modal-content">
+        <h4 id="markerActionTitle"></h4>
+        <div class="marker-action-buttons">
+            <button type="button" class="btn btn-primary" id="markerActionEditBtn"><i class="fas fa-pen"></i> Изменить</button>
+            <button type="button" class="btn btn-danger" id="markerActionDeleteBtn"><i class="fas fa-trash"></i> Удалить</button>
+        </div>
+        <button type="button" class="btn marker-action-cancel" id="markerActionCancelBtn">Отмена</button>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+<div id="confirmDeleteModal" class="modal confirm-modal">
+    <div class="confirm-modal-content">
+        <p id="confirmDeleteText">Удалить эту организацию с карты? Это действие необратимо.</p>
+        <div class="confirm-modal-actions">
+            <button type="button" class="btn" id="confirmDeleteCancelBtn">Отмена</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteOkBtn">Удалить</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно для просмотра изображения -->
     <div id="imageModal" class="modal fullscreen-image-modal">
         <span class="close-btn" id="image-modal-close-btn">×</span>
         <button type="button" class="modal-arrow modal-arrow-prev" id="image-modal-prev">
@@ -215,107 +305,116 @@
         <div class="fullscreen-image-dots" id="image-modal-dots"></div>
     </div>
 
-    <!-- Модальное окно добавления/редактирования организации (режим редактирования карты) -->
-    <div id="markerFormModal" class="modal marker-form-modal">
-        <div class="marker-form-modal-content">
-            <span class="close-btn" id="markerFormCloseBtn">×</span>
-            <h3 id="markerFormTitle">Новая организация</h3>
-            <form id="markerForm">
-                <input type="hidden" id="markerFormId">
-                <input type="hidden" id="markerFormLat">
-                <input type="hidden" id="markerFormLng">
-                <div class="form-group">
-                    <label for="markerFormName">Название*</label>
-                    <input type="text" id="markerFormName" maxlength="255" required>
-                </div>
-                <div class="form-group">
-                    <label for="markerFormAddress">Адрес</label>
-                    <input type="text" id="markerFormAddress" maxlength="255">
-                </div>
-                <div class="form-group">
-                    <label for="markerFormDiagnosis">Категория услуги</label>
-                    <select id="markerFormDiagnosis">
-                        <option value="">-- Не выбрано --</option>
-                        <option value="educational">Образовательные</option>
-                        <option value="social">Социальные</option>
-                        <option value="medical">Медицинские</option>
-                        <option value="legal">Юридические</option>
-                        <option value="psychological">Психологические</option>
-                        <option value="commercial">Коммерческие</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="markerFormAge">Возрастная группа</label>
-                    <select id="markerFormAge">
-                        <option value="">-- Не выбрано --</option>
-                        <option value="0-3">0-3 года</option>
-                        <option value="4-6">4-6 лет</option>
-                        <option value="7-12">7-12 лет</option>
-                        <option value="13-17">13-17 лет</option>
-                        <option value="18-23">18-23 года</option>
-                        <option value="24+">24 года и старше</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="markerFormPhone">Телефон</label>
-                    <input type="text" id="markerFormPhone" maxlength="20">
-                </div>
-                <div class="form-group">
-                    <label for="markerFormEmail">Email</label>
-                    <input type="email" id="markerFormEmail" maxlength="100">
-                </div>
-                <div class="form-group">
-                    <label>Фотографии</label>
-                    <div id="markerFormExistingImages" class="marker-form-existing-images"></div>
-                    <input type="file" id="markerFormPhotos" accept="image/*" multiple>
-                    <div class="form-hint">После выбора фото откроется окно обрезки под размер карточки — полная версия фото сохранится и будет доступна в полноэкранном просмотре.</div>
-                </div>
-                <div id="markerFormError" class="validation-error" style="display:none;"></div>
-                <div class="marker-form-actions">
-                    <button type="button" class="btn" id="markerFormCancelBtn">Отмена</button>
-                    <button type="submit" class="btn btn-primary" id="markerFormSubmitBtn">Сохранить</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <style>
+        /* Стили для модального окна */
+        .modal {
+            display: none; /* Скрыто по умолчанию */
+            position: fixed;
+            z-index: 9999;
+            padding-top: 60px;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.8); /* Черный фон с прозрачностью */
+        }
 
-    <!-- Модальное окно обрезки фото под размер карточки -->
-    <div id="cropPhotoModal" class="modal crop-modal">
-        <div class="crop-modal-content">
-            <h3>Обрезка фото</h3>
-            <p class="crop-modal-hint">Выделите область, потяните за края рамки, приблизьте колёсиком мыши. Так фото будет выглядеть на карточке организации.</p>
-            <div class="crop-modal-canvas-wrap">
-                <img id="cropModalImage" alt="Обрезка фото">
-            </div>
-            <div class="crop-modal-actions">
-                <button type="button" class="btn" id="cropModalSkipBtn">Пропустить это фото</button>
-                <button type="button" class="btn btn-primary" id="cropModalConfirmBtn">Обрезать и добавить</button>
-            </div>
-        </div>
-    </div>
+        .modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 80vh;
+            border-radius: 8px;
+        }
 
-    <!-- Модальное окно выбора действия при клике на маркер в режиме редактирования -->
-    <div id="markerActionModal" class="modal marker-action-modal">
-        <div class="marker-action-modal-content">
-            <h4 id="markerActionTitle"></h4>
-            <div class="marker-action-buttons">
-                <button type="button" class="btn btn-primary" id="markerActionEditBtn"><i class="fas fa-pen"></i> Изменить</button>
-                <button type="button" class="btn btn-danger" id="markerActionDeleteBtn"><i class="fas fa-trash"></i> Удалить</button>
-            </div>
-            <button type="button" class="btn marker-action-cancel" id="markerActionCancelBtn">Отмена</button>
-        </div>
-    </div>
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
 
-    <!-- Модальное окно подтверждения удаления -->
-    <div id="confirmDeleteModal" class="modal confirm-modal">
-        <div class="confirm-modal-content">
-            <p id="confirmDeleteText">Удалить эту организацию с карты? Это действие необратимо.</p>
-            <div class="confirm-modal-actions">
-                <button type="button" class="btn" id="confirmDeleteCancelBtn">Отмена</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteOkBtn">Удалить</button>
-            </div>
-        </div>
-    </div>
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Кнопка-переход в «Дайджест мероприятий» — плавающая, на карте рядом с меню */
+        .digest-cta {
+            position: absolute;
+            top: 15px;
+            left: 72px;
+            z-index: 1001;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 41px;
+            box-sizing: border-box;
+            padding: 0 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(120deg, #4F46E5 0%, #7C6CFF 55%, #9F7BFF 100%);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, .30);
+            transition: transform .16s ease, box-shadow .18s ease;
+        }
+
+        .digest-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(79, 70, 229, .38);
+        }
+
+        .digest-cta i {
+            font-size: 15px;
+        }
+
+        @media (max-width: 620px) {
+            .digest-cta {
+                padding: 0 12px;
+            }
+
+            .digest-cta span {
+                display: none;
+            }
+        }
+    </style>
+    <script>
+        // Функция открытия модального окна с изображением
+        function openImageModal(imageUrl) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            if (modal && modalImg) {
+                modal.style.display = "block";
+                modalImg.src = imageUrl;
+            }
+        }
+
+        // Функция закрытия модального окна
+        function closeImageModal() {
+            const modal = document.getElementById('imageModal');
+            if (modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        // Закрытие окна при клике вне изображения
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('imageModal');
+            if (modal && event.target === modal) {
+                modal.style.display = "none";
+            }
+        });
+    </script>
 
     <script th:src="@{/js/script.js}"></script>
     <script th:inline="javascript" th:if="${showFillProfileNotification == true}">

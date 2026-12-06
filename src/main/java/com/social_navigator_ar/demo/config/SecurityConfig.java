@@ -4,6 +4,7 @@ import com.social_navigator_ar.demo.repository.LoginRepository;
 import com.social_navigator_ar.demo.service.UserDetailsServiceImpl;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -14,7 +15,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -51,20 +51,23 @@ public class SecurityConfig {
                                 "/js/**",
                                 "/images/**",
                                 "/uploads/**",
+                                "/api/map-points",
                                 "/check-auth",
                                 "/check-admin",
-                                "/api/reviews/marker/**"
+                                "/api/reviews/marker/**",
+                                // Страница помощи и чат-бот: микросервис ai-service (порт 8090)
+                                "/help", "/help/**"
                         ).permitAll()
-                        .requestMatchers("/api/map-points/*/increment-view").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/map-points", "/api/map-points/*").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/map-points").hasRole("ADMIN")
-                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/map-points/*").hasRole("ADMIN")
-                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/map-points/*").hasRole("ADMIN")
+                        .requestMatchers("/api/map-points/{id}/increment-view").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/map-points").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/map-points/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/map-points/**").hasRole("ADMIN")
+                        // Кнопка на карте: переход в микросервис «Дайджест мероприятий» (порт 8087)
+                        .requestMatchers("/digest", "/digest/**").permitAll()
                         .requestMatchers("/api/upload/photo").authenticated()
-                        .requestMatchers("/cabinet").authenticated()
-                        .requestMatchers("/admin/admins/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/cabinet", "/cabinet/**").authenticated()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/chat/**").authenticated()
+                        .requestMatchers("/api/admin/verifications", "/api/admin/verifications/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -73,41 +76,59 @@ public class SecurityConfig {
                         .usernameParameter("email")
                         .passwordParameter("password")
                         .defaultSuccessUrl("/", true)
-                        .failureUrl("/login?error=true")
+                        .failureHandler((request, response, exception) -> response.sendRedirect(
+                                exception instanceof org.springframework.security.authentication.DisabledException
+                                        ? "/login?unverified=true" : "/login?error=true"))
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout=true")
                         .invalidateHttpSession(true)
-                        .deleteCookies("JSESSIONID")
+                        .deleteCookies("SESSION")
                         .permitAll()
                 )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, ex) -> {
-                            if (request.getRequestURI().startsWith("/api/")) {
+                            if (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/admin/verifications")) {
+                                response.setStatus(401);
+                                response.setContentType("application/json;charset=UTF-8");
+                                response.getWriter().write("{\"code\":\"UNAUTHORIZED\",\"message\":\"Требуется вход администратора\"}");
+                            } else if (request.getRequestURI().startsWith("/api/")) {
                                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
                             } else {
                                 response.sendRedirect("/login");
                             }
                         })
+                        .accessDeniedHandler((request, response, ex) -> {
+                            if (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/admin/verifications")) {
+                                boolean csrfFailure = ex instanceof org.springframework.security.web.csrf.CsrfException;
+                                response.setStatus(403);
+                                response.setContentType("application/json;charset=UTF-8");
+                                response.getWriter().write(csrfFailure
+                                        ? "{\"code\":\"CSRF_INVALID\",\"message\":\"Получите новый CSRF-токен\"}"
+                                        : "{\"code\":\"FORBIDDEN\",\"message\":\"Требуется роль ADMIN\"}");
+                            } else {
+                                new org.springframework.security.web.access.AccessDeniedHandlerImpl().handle(request, response, ex);
+                            }
+                        })
                 )
+                // same-origin: разделы кабинета могут открываться в iframe
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        // String-паттерны вместо AntPathRequestMatcher (без deprecation)
                         .ignoringRequestMatchers(
-                                new AntPathRequestMatcher("/admin/markers/delete", "POST"),
-                                new AntPathRequestMatcher("/api/reviews/**"),
-                                new AntPathRequestMatcher("/api/chat/**"),
-                                new AntPathRequestMatcher("/api/map-points/**/increment-view", "POST"),
-                                new AntPathRequestMatcher("/api/upload/photo", "POST"),
-                                new AntPathRequestMatcher("/api/map-points", "POST"),
-                                new AntPathRequestMatcher("/api/map-points/*", "PUT"),
-                                new AntPathRequestMatcher("/api/map-points/*", "DELETE"),
-                                new AntPathRequestMatcher("/admin/profile/update-field", "POST"),
-                                new AntPathRequestMatcher("/admin/profile/change-password", "POST"),
-                                new AntPathRequestMatcher("/admin/import/**", "POST")
+                                "/logout",
+                                "/admin/markers/delete",
+                                "/api/reviews/**",
+                                "/api/map-points/**",
+                                "/api/upload/photo",
+                                "/api/admin/verifications/**"
                         )
-                );
+                )
+                // CSRF-cookie создаётся до отрисовки страницы (иначе на больших страницах она не записывается)
+                .addFilterAfter(new CsrfCookieFilter(), org.springframework.security.web.csrf.CsrfFilter.class);
 
         return http.build();
     }

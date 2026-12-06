@@ -16,9 +16,13 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             "FROM Review r " +
             "JOIN r.marker m " +
             "JOIN r.user u " +
-            "WHERE m.id = :markerId " +
+            "WHERE m.id = :markerId AND r.status IN (" +
+            "  com.social_navigator_ar.demo.model.Review.Status.PUBLISHED, " +
+            "  com.social_navigator_ar.demo.model.Review.Status.HIDDEN) " +
             "ORDER BY r.createdAt ASC")
     List<ReviewDTO> findDTOsByMarkerId(@Param("markerId") Long markerId);
 
-    void deleteByMarkerId(Long markerId);
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM Review r WHERE r.marker.id = :markerId")
+    void deleteByMarkerId(@Param("markerId") Long markerId);
 }

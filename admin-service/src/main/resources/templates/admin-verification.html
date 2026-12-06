@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Верификация — Админ-панель</title>
+    <link rel="icon" type="image/png" th:href="@{/admin-assets/images/favicon.png}">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <link rel="stylesheet" th:href="@{/admin-assets/css/admin.css}">
+    <style>
+        .summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .summary .pill { background: #fff; border-radius: 16px; padding: 12px 18px; box-shadow: 0 6px 24px rgba(31,91,255,.08); font-size: 14px; color: var(--text-muted); font-weight: 600; }
+        .summary .pill b { font-size: 22px; color: var(--accent); margin-right: 6px; vertical-align: -2px; }
+
+        .table-card { background: #fff; border-radius: 22px; box-shadow: 0 6px 24px rgba(31,91,255,.08); border: 1px solid #fff; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: var(--accent-soft); color: #3a4a6b; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; text-align: left; padding: 15px 18px; white-space: nowrap; }
+        td { padding: 14px 18px; border-top: 1px solid var(--border-soft); vertical-align: middle; color: var(--text-body); }
+        tbody tr { transition: background .15s; }
+        tbody tr.q-row:hover { background: #f5f9ff; }
+        td.name { font-weight: 700; color: var(--text-main); }
+        td.muted { color: var(--text-muted); }
+        td.email { word-break: break-all; }
+        .phone-link { font-weight: 800; font-size: 15.5px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+        .phone-link:hover { text-decoration: underline; }
+
+        /* закреплённые за мной — сверху и подсвечены */
+        tr.group-title td { background: #f3f8ff; color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; padding: 10px 18px; border-top: 1px solid var(--border-soft); }
+        tr.group-title td img { width: 14px; height: 14px; vertical-align: -2px; margin-right: 8px; }
+        tr.pinned-row { background: linear-gradient(90deg, #eaf2ff, #f6faff); box-shadow: inset 4px 0 0 var(--accent); }
+        tr.pinned-row td { border-top-color: #d6e6ff; }
+        .badge-work { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; margin-left: 10px; vertical-align: 2px; }
+
+        /* круглые кнопки */
+        .actions { display: flex; gap: 10px; align-items: center; }
+        .rbtn {
+            width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+            transition: transform .12s, box-shadow .15s, filter .15s; flex-shrink: 0; padding: 0;
+        }
+        .rbtn img { width: 18px; height: 18px; display: block; pointer-events: none; }
+        .rbtn:hover { transform: translateY(-2px) scale(1.04); }
+        .rbtn:disabled { opacity: .55; cursor: default; transform: none; }
+        .rbtn.call { background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1); box-shadow: 0 8px 18px rgba(31,91,255,.38); }
+        .rbtn.yes { background: #12a37f; box-shadow: 0 8px 18px rgba(18,163,127,.35); }
+        .rbtn.no { background: #fff; box-shadow: inset 0 0 0 2px #e5484d; }
+        .rbtn.no:hover { background: #fff1f1; }
+        .rbtn-hint { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-left: 4px; line-height: 1.25; }
+
+        .empty-state { text-align: center; padding: 46px 22px; color: var(--text-muted); font-size: 14px; }
+        .empty-state strong { display: block; color: var(--text-main); font-size: 18px; margin-bottom: 6px; }
+
+        /* окно «Позвоните пользователю» */
+        .cmodal { display: none; position: fixed; inset: 0; z-index: 3000; align-items: center; justify-content: center; padding: 20px;
+            background: rgba(11, 31, 68, .5); backdrop-filter: blur(3px); }
+        .cmodal.open { display: flex; }
+        .cbox { background: #fff; border-radius: 28px; padding: 34px 36px 30px; width: 100%; max-width: 560px; text-align: center;
+            box-shadow: 0 24px 60px rgba(11, 42, 122, .35); animation: cpop .25s ease both; }
+        @keyframes cpop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+        .c-ico { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1); box-shadow: 0 10px 24px rgba(31, 91, 255, .4); }
+        .c-ico img { width: 30px; height: 30px; }
+        .c-title { font-size: 13px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+        .c-name { font-size: 30px; font-weight: 800; color: var(--text-main); line-height: 1.2; word-break: break-word; }
+        .c-phone { display: block; margin: 10px 0 18px; font-size: 38px; font-weight: 800; color: var(--accent); text-decoration: none; letter-spacing: .5px; white-space: nowrap; }
+        .c-note { background: #f1f7ff; border: 1px dashed #bcd3ff; border-radius: 16px; padding: 14px 16px; font-size: 14.5px; line-height: 1.55; color: #26324d; text-align: left; }
+        .c-note b { color: var(--text-main); }
+        .c-actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+        .mbtn { border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 800; padding: 13px 26px; border-radius: 14px; transition: transform .12s, filter .15s; }
+        .mbtn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+        .mbtn.primary { color: #fff; background: linear-gradient(135deg, #3d7bff, #1f5bff 60%, #1747d1); box-shadow: 0 8px 18px rgba(31, 91, 255, .32); }
+        .mbtn.ghost { background: #fff; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+        .vtoast { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 4000; display: none; padding: 14px 22px; border-radius: 16px;
+            font-weight: 700; font-size: 14.5px; background: #fff; color: var(--text-main); box-shadow: 0 14px 34px rgba(11,42,122,.25); border-left: 6px solid var(--accent); max-width: 86%; }
+    </style>
+    <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
+</head>
+<body class="admin-page">
+<div class="admin-layout">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('verification')}"></aside>
+
+    <div class="main-area">
+        <header th:replace="~{fragments/admin-layout :: adminTopbar('Верификация')}"></header>
+
+        <main class="content">
+            <div class="page-header">
+                <p class="subtitle">Новые пользователи входят на сайт только после звонка администратора. Позвоните по указанному номеру и отметьте результат.</p>
+            </div>
+
+            <div class="summary">
+                <div class="pill"><b th:text="${#lists.size(queue)}">0</b>ждут звонка</div>
+                <div class="pill"><b th:text="${#lists.size(pinned)}">0</b>в работе у вас</div>
+            </div>
+
+            <div class="table-card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ФИО</th>
+                        <th>Телефон</th>
+                        <th>Email</th>
+                        <th>Зарегистрирован</th>
+                        <th>Действие</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- Закреплённые за мной: видны только мне -->
+                    <tr class="group-title" th:if="${!#lists.isEmpty(pinned)}">
+                        <td colspan="5"><img th:src="@{/admin-assets/images/icons/pin-b.png}" alt="">Закреплено за вами — отметьте результат звонка</td>
+                    </tr>
+                    <tr th:each="r : ${pinned}" class="pinned-row" th:attr="data-id=${r.id}">
+                        <td class="name"><span th:text="${r.name}">ФИО</span><span class="badge-work">В работе</span></td>
+                        <td><a class="phone-link" th:href="${r.phoneLink}" th:text="${r.phone != null and !r.phone.isEmpty() ? r.phone : 'номер не указан'}">+7</a></td>
+                        <td class="email" th:text="${r.email}">email</td>
+                        <td class="muted" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd.MM.yyyy HH:mm') : '—'}">—</td>
+                        <td>
+                            <div class="actions">
+                                <button type="button" class="rbtn no js-no" title="Не ответил: вернуть в общую очередь">
+                                    <img th:src="@{/admin-assets/images/icons/times-r.png}" alt="Не ответил"></button>
+                                <button type="button" class="rbtn yes js-yes" title="Ответил: подтвердить пользователя">
+                                    <img th:src="@{/admin-assets/images/icons/check-w.png}" alt="Ответил"></button>
+                                <span class="rbtn-hint">✕ не ответил<br>✓ ответил</span>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Общая очередь -->
+                    <tr class="group-title" th:if="${!#lists.isEmpty(pinned) and !#lists.isEmpty(queue)}">
+                        <td colspan="5">Ждут звонка</td>
+                    </tr>
+                    <tr th:each="r : ${queue}" class="q-row" th:attr="data-id=${r.id}, data-name=${r.name}, data-phone=${r.phone}, data-link=${r.phoneLink}">
+                        <td class="name" th:text="${r.name}">ФИО</td>
+                        <td><a class="phone-link" th:href="${r.phoneLink}" th:text="${r.phone != null and !r.phone.isEmpty() ? r.phone : 'номер не указан'}">+7</a></td>
+                        <td class="email" th:text="${r.email}">email</td>
+                        <td class="muted" th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd.MM.yyyy HH:mm') : '—'}">—</td>
+                        <td>
+                            <div class="actions">
+                                <button type="button" class="rbtn call js-call" title="Позвонить: закрепить пользователя за мной">
+                                    <img th:src="@{/admin-assets/images/icons/phone-w.png}" alt="Позвонить"></button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(queue) and #lists.isEmpty(pinned)}">
+                        <td colspan="5"><div class="empty-state"><strong>Все подтверждены</strong>Новых регистраций, ожидающих звонка, нет.</div></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="vtoast" id="vtoast" style="display:none"></div>
+
+<!-- Окно после нажатия на звонок: админ звонит сам с корпоративного номера -->
+<div class="cmodal" id="call-modal">
+    <div class="cbox" role="dialog" aria-modal="true" aria-labelledby="c-title">
+        <div class="c-ico"><img th:src="@{/admin-assets/images/icons/phone-w.png}" alt=""></div>
+        <div class="c-title" id="c-title">Позвоните пользователю</div>
+        <div class="c-name" id="c-name">ФИО</div>
+        <a class="c-phone" id="c-phone" href="#">+7</a>
+        <div class="c-note">
+            <b>Сайт сам звонки не совершает.</b> Позвоните этому человеку самостоятельно, <b>с корпоративного номера</b>,
+            и представьтесь от имени сервиса «Социальный навигатор». Пользователь закреплён за вами. После разговора
+            отметьте результат в строке: <b>✓ — ответил</b>, <b>✕ — не ответил</b>.
+        </div>
+        <div class="c-actions">
+            <button type="button" class="mbtn ghost" id="c-copy">Скопировать номер</button>
+            <button type="button" class="mbtn primary" id="c-ok">Понятно, позвоню</button>
+        </div>
+    </div>
+</div>
+<script th:src="@{/admin-assets/js/toast.js}"></script>
+
+<script>
+    // Защитный токен: берём из <meta> (его принимает Spring Security 6); cookie — запасной вариант
+    function csrfToken() {
+        const m = document.querySelector('meta[name="_csrf"]');
+        if (m && m.content) return m.content;
+        const c = document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='));
+        return c ? decodeURIComponent(c.split('=')[1]) : '';
+    }
+    async function post(url) {
+        try {
+            const r = await fetch(url, { method: 'POST', credentials: 'include',
+                headers: { 'X-XSRF-TOKEN': csrfToken(), 'X-CSRF-TOKEN': csrfToken() } });
+            let data = {}; try { data = await r.json(); } catch (e) { }
+            return { ok: r.ok, status: r.status, data: data };
+        } catch (e) { return { ok: false, status: 0, data: {} }; }
+    }
+    function failText(r) {
+        if (r.status === 0) return 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
+        if (r.status === 403) return 'Не удалось выполнить действие: страница устарела. Обновите её (Ctrl+F5) и попробуйте снова.';
+        if (r.status === 401 || r.status === 302) return 'Сессия истекла. Войдите заново.';
+        return 'Не удалось выполнить действие (код ' + r.status + ').';
+    }
+
+    // ---- окно «Позвоните пользователю» ----
+    const modal = document.getElementById('call-modal');
+    function openCallModal(name, phone, link) {
+        document.getElementById('c-name').textContent = name || '';
+        const ph = document.getElementById('c-phone');
+        ph.textContent = phone || 'номер не указан';
+        ph.href = link || '#';
+        modal.classList.add('open');
+    }
+    function closeCallModal() { modal.classList.remove('open'); location.reload(); }   // перезагрузка: строка встанет наверх
+    document.getElementById('c-ok').addEventListener('click', closeCallModal);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeCallModal(); });
+    document.getElementById('c-copy').addEventListener('click', async () => {
+        const txt = document.getElementById('c-phone').textContent.trim();
+        try { await navigator.clipboard.writeText(txt); Toast.show('Номер скопирован', 'success', 3000); }
+        catch (e) { Toast.show('Не удалось скопировать — выделите номер вручную', 'error', 4000); }
+    });
+
+    document.addEventListener('click', async e => {
+        const btn = e.target.closest('.rbtn');
+        if (!btn) return;
+        const row = btn.closest('tr');
+        const id = row.dataset.id;
+        const isCall = btn.classList.contains('js-call');
+        let url, msg;
+        if (isCall)                                  { url = '/admin/users/verification/' + id + '/call'; }
+        else if (btn.classList.contains('js-yes'))   { url = '/admin/users/verification/' + id + '/answered';  msg = 'Пользователь подтверждён и теперь в «Все пользователи»'; }
+        else if (btn.classList.contains('js-no'))    { url = '/admin/users/verification/' + id + '/no-answer'; msg = 'Пользователь вернулся в общую очередь'; }
+        else return;
+
+        row.querySelectorAll('.rbtn').forEach(b => { b.disabled = true; });
+        const r = await post(url);
+        if (r.ok) {
+            if (isCall) { openCallModal(row.dataset.name, row.dataset.phone, row.dataset.link); }
+            else { Toast.show(msg, 'success', 2500); setTimeout(() => location.reload(), 900); }
+        } else if (r.status === 409) {
+            Toast.show(r.data.message || 'Действие недоступно', 'error'); setTimeout(() => location.reload(), 1800);
+        } else {
+            Toast.show(failText(r), 'error', 8000);
+            row.querySelectorAll('.rbtn').forEach(b => { b.disabled = false; });
+        }
+    });
+</script>
+</body>
+</html>

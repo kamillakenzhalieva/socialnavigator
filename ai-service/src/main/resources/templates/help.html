@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Помощь — Социальный навигатор</title>
+    <link rel="icon" type="image/png" th:href="@{/help-assets/images/favicon.png}">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <link rel="stylesheet" th:href="@{/help-assets/css/help.css}">
+    <link rel="stylesheet" th:href="@{/help-assets/css/theme.css}">
+</head>
+<body class="help-page" th:attr="data-logged-in=${loggedIn}">
+
+<header class="help-header">
+    <a class="help-brand" th:href="@{/}" title="Вернуться на карту">
+        <span class="brand-mark"></span>
+        <span>Социальный<br>навигатор</span>
+    </a>
+    <a class="help-back" th:href="@{/}">На карту</a>
+</header>
+
+<main class="help-main">
+    <div class="help-hero">
+        <h1>Помощь</h1>
+        <p>Ответы на частые вопросы, умный помощник и связь с администратором сайта</p>
+    </div>
+
+    <!-- Переключатель разделов -->
+    <div class="hseg" id="tabs" role="tablist">
+        <span class="hseg-pill" id="hseg-pill"></span>
+        <button type="button" class="hseg-btn active" data-tab="faq">Вопросы и ответы</button>
+        <button type="button" class="hseg-btn" data-tab="bot">Чат-бот</button>
+        <button type="button" class="hseg-btn" data-tab="contact">Связаться</button>
+    </div>
+
+    <!-- ===== Вопросы и ответы ===== -->
+    <section id="tab-faq" class="hpanel active">
+        <div class="faq-list">
+            <div class="faq-item" th:each="f : ${faq}">
+                <button type="button" class="faq-q">
+                    <span th:text="${f.question}">Вопрос</span>
+                    <span class="faq-arrow"></span>
+                </button>
+                <div class="faq-a"><div class="faq-a-inner" th:text="${f.answer}">Ответ</div></div>
+            </div>
+        </div>
+        <p class="faq-more">Не нашли ответ? Спросите у чат-бота или свяжитесь с администратором — вкладки сверху.</p>
+    </section>
+
+    <!-- ===== Чат-бот ===== -->
+    <section id="tab-bot" class="hpanel">
+        <div class="chat-shell">
+            <aside class="chat-side">
+                <button type="button" id="chat-new" class="btn-h primary">Новый чат</button>
+                <div class="side-title">История чатов</div>
+                <div id="chat-list" class="chat-list"></div>
+                <p id="hist-note" class="hist-note" th:unless="${loggedIn}">История хранится в этом браузере. Войдите в аккаунт — и она всегда будет с вами.</p>
+            </aside>
+
+            <div class="chat-main">
+                <div class="chat-head">
+                    <img class="bot-ava" th:src="@{/help-assets/images/logo-compass.png}" alt="">
+                    <div class="chat-head-text"><b>Помощник «Навигатора»</b><span>Знает об организациях и о работе сайта</span></div>
+                </div>
+
+                <div class="chat-messages" id="chat-messages">
+                    <div class="welcome" id="chat-welcome">
+                        <img class="bot-ava big" th:src="@{/help-assets/images/logo-compass.png}" alt="">
+                        <h3>Здравствуйте! Чем помочь?</h3>
+                        <p>Спросите про организации и специалистов Астраханской области или о том, как пользоваться сайтом.</p>
+                        <div class="suggest">
+                            <button type="button" class="chip-q" data-q="Где найти логопеда или дефектолога?">Где найти логопеда или дефектолога?</button>
+                            <button type="button" class="chip-q" data-q="Какие организации помогают детям с аутизмом?">Организации для детей с аутизмом</button>
+                            <button type="button" class="chip-q" data-q="Как оставить отзыв об организации?">Как оставить отзыв?</button>
+                            <button type="button" class="chip-q" data-q="Зачем после регистрации нужен звонок администратора?">Зачем нужен звонок после регистрации?</button>
+                        </div>
+                    </div>
+                </div>
+
+                <form class="chat-form" id="chat-form" autocomplete="off">
+                    <textarea id="chat-input" rows="1" maxlength="800" placeholder="Напишите вопрос…"></textarea>
+                    <button type="submit" id="chat-send" class="send-btn" title="Отправить"><img th:src="@{/help-assets/images/icons/send-w.png}" alt="Отправить"></button>
+                </form>
+                <p class="chat-hint">Бот может ошибаться — важные детали уточняйте у самой организации.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Связаться ===== -->
+    <section id="tab-contact" class="hpanel">
+        <div class="contact-card">
+            <div class="contact-ico"><img th:src="@{/help-assets/images/icons/phone-w.png}" alt=""></div>
+            <h2>Остались вопросы?</h2>
+            <p>Если вы не нашли ответ в разделе «Вопросы и ответы», а чат-бот не помог, вы можете созвониться с администратором сайта.
+                Нажмите «Связаться», чтобы увидеть номер, и позвоните со своего телефона.</p>
+            <button type="button" class="btn-h primary big" id="btn-contact">Связаться</button>
+        </div>
+    </section>
+</main>
+
+<!-- Окно «Связаться» -->
+<div class="hmodal" id="contact-modal">
+    <div class="hbox" role="dialog" aria-modal="true">
+        <div class="contact-ico"><img th:src="@{/help-assets/images/icons/phone-w.png}" alt=""></div>
+        <div class="m-label">Телефон администратора</div>
+        <a class="m-phone" th:href="${contactPhoneLink}" th:text="${contactPhone}">+7</a>
+        <div class="m-hours" th:text="${contactHours}">Пн–Пт, 9:00–18:00</div>
+        <div class="m-note">Позвоните <b>со своего телефона</b> — сайт звонки не совершает. Назовите, пожалуйста, что именно хотите узнать.</div>
+        <div class="m-actions">
+            <button type="button" class="btn-h ghost" id="contact-copy">Скопировать номер</button>
+            <button type="button" class="btn-h primary" id="contact-close">Понятно</button>
+        </div>
+    </div>
+</div>
+
+<!-- Окно «Удалить чат» -->
+<div class="hmodal" id="del-modal">
+    <div class="hbox small" role="dialog" aria-modal="true">
+        <h3>Удалить этот чат?</h3>
+        <p>Переписка будет удалена без возможности восстановления.</p>
+        <div class="m-actions">
+            <button type="button" class="btn-h ghost" id="del-cancel">Отмена</button>
+            <button type="button" class="btn-h primary" id="del-ok">Удалить</button>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/help-assets/js/toast.js}"></script>
+<script th:src="@{/help-assets/js/help.js}"></script>
+</body>
+</html>

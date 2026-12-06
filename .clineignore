@@ -1,0 +1,39 @@
+# Сборка Maven и артефакты
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE и локальные настройки
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Git и служебные скрипты
+.git/
+.github/
+
+# Загрузки, логи, локальные БД и медиа
+src/main/resources/static/uploads/
+logs/
+*.log
+*.sqlite
+*.db
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+*.mp4
+*.pdf
+
+# Секреты и локальные конфиги
+.env
+.env.*
+application-local.properties
+application-dev.yml
+application-prod.yml
