@@ -115,9 +115,24 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         function addMarkerToMapWithData(coords, markerData) {
+<<<<<<< Updated upstream
             var placemark = new ymaps.Placemark(coords, {
                 hintContent: markerData.name || 'Детали организации',
             }, {});
+=======
+            const priorityLayout = markerData.priorityActive
+                ? ymaps.templateLayoutFactory.createClass(
+                    '<div class="priority-map-pin" aria-label="Приоритетное размещение">★</div>')
+                : null;
+            var placemark = new ymaps.Placemark(coords, {
+                hintContent: markerData.name || 'Детали организации',
+            }, markerData.priorityActive ? {
+                iconLayout: priorityLayout,
+                iconShape: { type: 'Circle', coordinates: [0, -18], radius: 21 },
+                zIndex: 1000,
+                zIndexHover: 1100
+            } : {});
+>>>>>>> Stashed changes
 
             placemark.properties.set('markerData', markerData);
 
@@ -749,12 +764,109 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Функция для отображения инфо-панели
+<<<<<<< Updated upstream
+=======
+    
+    function updatePriorityBadge(markerData) {
+        if (!infoPanelName) return;
+        let priorityBadge = document.getElementById('info-panel-priority');
+        if (!priorityBadge) {
+            priorityBadge = document.createElement('span');
+            priorityBadge.id = 'info-panel-priority';
+            priorityBadge.className = 'priority-badge';
+            priorityBadge.textContent = '★ Приоритетное размещение';
+            infoPanelName.insertAdjacentElement('afterend', priorityBadge);
+        }
+        priorityBadge.hidden = !markerData.priorityActive;
+    }
+
+    function updateExpertBadge(markerData) {
+        if (!infoPanelName) return;
+        let badge = document.getElementById('info-panel-expert');
+        if (!badge) {
+            badge = document.createElement('div');
+            badge.id = 'info-panel-expert';
+            badge.className = 'expert-badge';
+            badge.tabIndex = 0;
+            badge.innerHTML =
+                '<span class="expert-ico" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>' +
+                '</span>' +
+                '<span>Проверено командой экспертов</span>';
+            const tip = document.createElement('div');
+            tip.id = 'info-panel-expert-tip';
+            tip.className = 'expert-tip';
+            tip.setAttribute('role', 'tooltip');
+            tip.textContent = 'Организация прошла дополнительную проверку экспертами и партнёрами сервиса: подтверждены документы, соответствие заявленным услугам и готовность помогать семьям. Метка означает повышенное доверие и включение в проверенный реестр «Социального навигатора».';
+            document.body.appendChild(tip);
+            const placeTip = () => {
+                const r = badge.getBoundingClientRect();
+                const tipW = Math.min(320, window.innerWidth - 24);
+                let left = r.left;
+                if (left + tipW > window.innerWidth - 12) left = window.innerWidth - tipW - 12;
+                if (left < 12) left = 12;
+                let top = r.bottom + 8;
+                tip.style.width = tipW + 'px';
+                tip.style.left = left + 'px';
+                tip.style.top = top + 'px';
+                // если не влезает снизу — над бейджем
+                requestAnimationFrame(() => {
+                    const th = tip.offsetHeight;
+                    if (top + th > window.innerHeight - 8) {
+                        tip.style.top = Math.max(8, r.top - th - 8) + 'px';
+                    }
+                });
+            };
+            const show = () => { placeTip(); tip.classList.add('is-visible'); };
+            const hide = () => tip.classList.remove('is-visible');
+            badge.addEventListener('mouseenter', show);
+            badge.addEventListener('focus', show);
+            badge.addEventListener('mouseleave', hide);
+            badge.addEventListener('blur', hide);
+            window.addEventListener('scroll', hide, true);
+            const pr = document.getElementById('info-panel-priority');
+            if (pr) pr.insertAdjacentElement('afterend', badge);
+            else infoPanelName.insertAdjacentElement('afterend', badge);
+        }
+        badge.hidden = !markerData.expertVerified;
+        const tip = document.getElementById('info-panel-expert-tip');
+        if (tip) tip.classList.remove('is-visible');
+    }
+
+>>>>>>> Stashed changes
     function populateInfoPanelContent(markerData) {
         if (!infoPanel || !markerData) return;
 
         currentMarkerData.id = markerData.id;
         infoPanelName.textContent = markerData.name || 'Название не указано';
+<<<<<<< Updated upstream
+=======
+        updatePriorityBadge(markerData);
+        updateExpertBadge(markerData);
+>>>>>>> Stashed changes
         infoPanelAddress.textContent = markerData.address || 'Адрес не указан';
+
+        // The API includes landingUrl only when this organization has a published landing.
+        let landingLink = document.getElementById('info-panel-landing-link');
+        if (!landingLink) {
+            landingLink = document.createElement('a');
+            landingLink.id = 'info-panel-landing-link';
+            landingLink.className = 'info-panel-landing-link';
+            landingLink.textContent = 'Подробнее об организации ↗';
+            landingLink.target = '_blank';
+            landingLink.rel = 'noopener noreferrer';
+            infoPanelAddress.parentElement.appendChild(landingLink);
+        }
+        const landingPath = markerData.landingUrl;
+        landingLink.hidden = !(typeof landingPath === 'string'
+            && /^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(landingPath));
+        if (!landingLink.hidden) {
+            const landingOrigin = window.location.port === '8086'
+                ? window.location.protocol + '//' + window.location.hostname + ':8088'
+                : window.location.origin;
+            landingLink.href = landingOrigin + landingPath;
+        }
+
         infoPanelPhone.textContent = markerData.phone || '(нет данных)';
         infoPanelEmail.textContent = markerData.email || '(нет данных)';
         infoPanelDiagnosis.textContent = categoryMap[markerData.diagnosis] || '(нет данных)';

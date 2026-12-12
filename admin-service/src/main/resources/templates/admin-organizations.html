@@ -87,6 +87,36 @@
         .map-controls { margin-top: 10px; }
         .map-controls button { font: inherit; font-size: 13px; font-weight: 700; padding: 9px 16px; border-radius: 12px; border: 0; background: #fff; color: var(--brand); cursor: pointer; box-shadow: inset 0 0 0 2px var(--brand); }
         .map-controls button:hover { background: var(--brand-100); }
+<<<<<<< Updated upstream
+=======
+    
+        .expert-btn {
+            width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #3d7bff, #1f5bff); color: #fff;
+            box-shadow: 0 6px 14px rgba(31,91,255,.32); transition: transform .12s, box-shadow .15s, opacity .15s;
+        }
+        .expert-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(31,91,255,.4); }
+        .expert-btn.is-on { background: linear-gradient(135deg, #2bb673, #1a9a5c); box-shadow: 0 6px 14px rgba(26,154,92,.32); }
+        .expert-btn svg { width: 16px; height: 16px; fill: #fff; }
+        .expert-modal .modal-content { max-width: 440px; }
+        .expert-modal h3 { margin: 0 0 10px; font-size: 18px; color: #0b1f44; }
+        .expert-modal p { margin: 0 0 18px; color: #5a6b8c; font-size: 14px; line-height: 1.5; }
+        .expert-modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .expert-modal .btn-cancel {
+            border: 1.5px solid #cfe0ff; background: #fff; color: #1f5bff; border-radius: 999px;
+            padding: 10px 18px; font-weight: 700; cursor: pointer;
+        }
+        .expert-modal .btn-ok {
+            border: none; background: linear-gradient(135deg, #3d7bff, #1f5bff); color: #fff;
+            border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 6px 16px rgba(31,91,255,.28);
+        }
+    
+        .actions { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 88px; }
+        .actions-row { display: flex; gap: 6px; justify-content: center; }
+        .expert-btn { margin: 0 auto; }
+>>>>>>> Stashed changes
     </style>
     <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
 </head>
@@ -164,11 +194,27 @@
                         <td th:text="${marker.age ?: '-'}"></td>
                         <td th:text="${marker.latitude + ', ' + marker.longitude}"></td>
                         <td><div class="actions">
+<<<<<<< Updated upstream
                             <button th:attr="onclick=|openEditModal(${marker.id})|" class="edit-btn"><img class="ico-img" th:src="@{/admin-assets/images/icons/edit-w.png}" alt=""></button>
                             <form th:action="@{/admin/markers/delete}" method="post">
                                 <input type="hidden" name="id" th:value="${marker.id}"/>
                                 <button type="submit" class="delete-btn" onclick="return confirm('Вы уверены, что хотите удалить этот маркер?');"><img class="ico-img" th:src="@{/admin-assets/images/icons/times-w.png}" alt=""></button>
                             </form>
+=======
+                            <button type="button" class="expert-btn"
+                                    th:classappend="${marker.expertVerified} ? ' is-on' : ''"
+                                    th:attr="data-id=${marker.id}, data-on=${marker.expertVerified}, title=${marker.expertVerified} ? 'Снять отметку экспертов' : 'Отметить проверку экспертом'"
+                                    onclick="openExpertModal(this)">
+                                <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+                            </button>
+                            <div class="actions-row">
+                                <button th:attr="onclick=|openEditModal(${marker.id})|" class="edit-btn"><img class="ico-img" th:src="@{/admin-assets/images/icons/edit-w.png}" alt=""></button>
+                                <form th:action="@{/admin/markers/delete}" method="post" style="margin:0">
+                                    <input type="hidden" name="id" th:value="${marker.id}"/>
+                                    <button type="submit" class="delete-btn" onclick="return confirm('Вы уверены, что хотите удалить этот маркер?');"><img class="ico-img" th:src="@{/admin-assets/images/icons/times-w.png}" alt=""></button>
+                                </form>
+                            </div>
+>>>>>>> Stashed changes
                         </div></td>
                     </tr>
                     <tr id="no-results-row" class="no-results-row" style="display:none;">
@@ -699,5 +745,80 @@
     }
     /*]]>*/
 </script>
+<<<<<<< Updated upstream
+=======
+
+<div id="expertModal" class="modal expert-modal" style="display:none;">
+    <div class="modal-content">
+        <h3 id="expertModalTitle">Подтвердить проверку организации экспертом?</h3>
+        <p id="expertModalText">
+            Вы подтверждаете, что документы организации просмотрены, услуги соответствуют заявленным,
+            и организация может получить особый статус «Проверено командой экспертов».
+            Метка будет видна пользователям в карточке на карте.
+        </p>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="expertCancel">Отмена</button>
+            <button type="button" class="btn-ok" id="expertConfirm">Подтвердить</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('expertModal');
+    var pendingBtn = null;
+    var pendingOn = false;
+    function csrf() {
+        var m = document.querySelector('meta[name="_csrf"]');
+        var h = document.querySelector('meta[name="_csrf_header"]');
+        return { token: m ? m.content : '', header: h ? h.content : 'X-CSRF-TOKEN' };
+    }
+    window.openExpertModal = function (btn) {
+        pendingBtn = btn;
+        var isOn = btn.getAttribute('data-on') === 'true';
+        pendingOn = !isOn; // toggle target
+        var title = document.getElementById('expertModalTitle');
+        var text = document.getElementById('expertModalText');
+        if (isOn) {
+            title.textContent = 'Снять отметку экспертной проверки?';
+            text.textContent = 'Метка «Проверено командой экспертов» исчезнет из карточки организации на карте. Вы сможете поставить её снова в любой момент.';
+            document.getElementById('expertConfirm').textContent = 'Снять отметку';
+        } else {
+            title.textContent = 'Подтвердить проверку организации экспертом?';
+            text.textContent = 'Вы подтверждаете, что документы организации просмотрены, услуги соответствуют заявленным, и организация может получить особый статус «Проверено командой экспертов». Метка будет видна пользователям в карточке на карте.';
+            document.getElementById('expertConfirm').textContent = 'Подтвердить';
+        }
+        modal.style.display = 'block';
+    };
+    document.getElementById('expertCancel').onclick = function () { modal.style.display = 'none'; pendingBtn = null; };
+    modal.addEventListener('click', function (e) { if (e.target === modal) { modal.style.display = 'none'; pendingBtn = null; } });
+    document.getElementById('expertConfirm').onclick = function () {
+        if (!pendingBtn) return;
+        var id = pendingBtn.getAttribute('data-id');
+        var c = csrf();
+        var body = new URLSearchParams();
+        body.set('id', id);
+        body.set('verified', pendingOn ? 'true' : 'false');
+        fetch('/admin/markers/expert-verified', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', [c.header]: c.token },
+            credentials: 'include',
+            body: body.toString()
+        }).then(function (r) {
+            if (!r.ok) throw new Error('Не удалось сохранить');
+            return r.json();
+        }).then(function (data) {
+            pendingBtn.setAttribute('data-on', data.expertVerified ? 'true' : 'false');
+            pendingBtn.classList.toggle('is-on', !!data.expertVerified);
+            pendingBtn.title = data.expertVerified ? 'Снять отметку экспертов' : 'Отметить проверку экспертом';
+            modal.style.display = 'none';
+            pendingBtn = null;
+        }).catch(function (e) {
+            alert(e.message || 'Ошибка');
+        });
+    };
+})();
+</script>
+
+>>>>>>> Stashed changes
 </body>
 </html>

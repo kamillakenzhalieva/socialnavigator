@@ -45,6 +45,22 @@ public class ProviderProfile {
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
 
+<<<<<<< Updated upstream
+=======
+    /** До какого момента активно платное приоритетное размещение на карте. */
+    @Column(name = "priority_until")
+    private java.time.Instant priorityUntil;
+
+    public java.time.Instant getPriorityUntil() { return priorityUntil; }
+    public void setPriorityUntil(java.time.Instant value) { this.priorityUntil = value; }
+    public boolean isPriorityActive() { return isPriorityActiveAt(java.time.Instant.now()); }
+    public boolean isPriorityActiveAt(java.time.Instant now) {
+        return priorityUntil != null && priorityUntil.isAfter(now)
+                && verificationStatus == VerificationStatus.VERIFIED
+                && marker != null && marker.isPublished();
+    }
+
+>>>>>>> Stashed changes
     // === Общие поля ===
     @Size(max = 255)
     @Column(name = "display_name", length = 255)

@@ -89,12 +89,25 @@ public class MapPointController {
             String n = normalizeUploadUrl(u);
             if (n != null) thumbs.add(n);
         }
+<<<<<<< Updated upstream
         dto.put("thumbnailUrls", thumbs);
         dto.put("views", m.getViews());
         boolean verified = providerProfileRepository.findByMarkerId(m.getId())
+=======
+        // Если превью нет или их меньше, чем фото — в карусели показываем полные фото
+        if (thumbs.isEmpty() || thumbs.size() < photos.size()) {
+            thumbs = new java.util.ArrayList<>(photos);
+        }
+        dto.put("thumbnailUrls", thumbs);
+        dto.put("views", m.getViews());
+        var profile = providerProfileRepository.findByMarkerId(m.getId());
+        boolean verified = profile
+>>>>>>> Stashed changes
                 .map(p -> p.getVerificationStatus() == VerificationStatus.VERIFIED)
                 .orElse(false);
         dto.put("verified", verified);
+        dto.put("priorityActive", profile.map(p -> p.isPriorityActive()).orElse(false));
+        dto.put("expertVerified", m.isExpertVerified());
         if (verified) {
             try {
                 var slugs = jdbc.queryForList("SELECT l.slug FROM landings.landing l JOIN public.provider_profiles p ON p.id=l.provider_id WHERE p.marker_id=? AND p.verification_status='VERIFIED' AND l.published_revision_id IS NOT NULL AND l.slug IS NOT NULL", String.class, m.getId());

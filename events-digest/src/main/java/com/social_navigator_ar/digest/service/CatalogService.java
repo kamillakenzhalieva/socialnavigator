@@ -46,6 +46,14 @@ public class CatalogService {
                 buildSearchSpecification(category, from, to, freeOnly, query),
                 Sort.by(Sort.Direction.ASC, "startsAt"));
 
+<<<<<<< Updated upstream
+=======
+        var active = priorities.active();
+        events = new java.util.ArrayList<>(events);
+        events.sort(Comparator.comparing((Event e) -> active.matches(
+                        e.getProviderProfileId(), e.getOrganizerUserId(), e.getMarkerId())).reversed()
+                .thenComparing(Event::getStartsAt).thenComparing(Event::getId));
+>>>>>>> Stashed changes
         int safeSize = Math.max(size, 1);
         int total = events.size();
         int totalPages = (int) Math.ceil((double) total / safeSize);
@@ -54,7 +62,11 @@ public class CatalogService {
         int toIndex = Math.min(fromIndex + safeSize, total);
 
         List<EventCardDto> items = events.subList(fromIndex, toIndex).stream()
+<<<<<<< Updated upstream
                 .map(this::toCard)
+=======
+                .map(e -> toCard(e, active.matches(e.getProviderProfileId(), e.getOrganizerUserId(), e.getMarkerId())))
+>>>>>>> Stashed changes
                 .toList();
         return new PagedEventsDto(items, total, safePage, safeSize, totalPages);
     }
@@ -112,7 +124,15 @@ public class CatalogService {
     }
 
     public EventCardDto toCard(Event event) {
+<<<<<<< Updated upstream
         LocalDateTime now = LocalDateTime.now();
+=======
+        var active = priorities.active();
+        return toCard(event, active.matches(event.getProviderProfileId(), event.getOrganizerUserId(), event.getMarkerId()));
+    }
+
+    private EventCardDto toCard(Event event, boolean priorityActive) {
+>>>>>>> Stashed changes
         int remaining = event.totalRemaining();
         int capacity = event.totalCapacity();
         boolean free = event.getTicketTypes().stream().anyMatch(TicketType::isFree);

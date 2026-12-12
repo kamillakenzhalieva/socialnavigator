@@ -303,4 +303,19 @@ public class AdminController {
         });
         return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
     }
+<<<<<<< Updated upstream
+=======
+
+    @PostMapping("/markers/expert-verified")
+    @ResponseBody
+    public java.util.Map<String, Object> toggleExpertVerified(@RequestParam Long id,
+                                                              @RequestParam boolean verified) {
+        Marker m = markerRepository.findById(id)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Маркер не найден"));
+        m.setExpertVerified(verified);
+        markerRepository.save(m);
+        return java.util.Map.of("id", m.getId(), "expertVerified", m.isExpertVerified());
+    }
+>>>>>>> Stashed changes
 }

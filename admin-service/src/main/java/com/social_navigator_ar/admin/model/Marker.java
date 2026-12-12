@@ -62,6 +62,13 @@ public class Marker {
     @Column(name = "published", nullable = false, columnDefinition = "boolean default true")
     private boolean published = true;
 
+<<<<<<< Updated upstream
+=======
+    /** Отметка «проверено командой экспертов» (ставит администратор вручную). */
+    @Column(name = "expert_verified", nullable = false, columnDefinition = "boolean default false")
+    private boolean expertVerified = false;
+
+>>>>>>> Stashed changes
     // Создана ли точка поставщиком услуг (true) или администратором как свободная (false).
     // Нужно, чтобы при отклонении заявки свободная точка админа возвращалась на карту.
     @Column(name = "created_by_provider", nullable = false, columnDefinition = "boolean default false")
@@ -90,6 +97,12 @@ public class Marker {
     public void setPhone(String phone) { this.phone = phone; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+<<<<<<< Updated upstream
+=======
+    public boolean isExpertVerified() { return expertVerified; }
+    public void setExpertVerified(boolean expertVerified) { this.expertVerified = expertVerified; }
+
+>>>>>>> Stashed changes
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
     public boolean isCreatedByProvider() { return createdByProvider; }

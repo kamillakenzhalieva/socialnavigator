@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{digest/fragments :: head('Афиша — Дайджест мероприятий')}"></head>
+<body class="dg-body">
+<header th:replace="~{digest/fragments :: header('catalog')}"></header>
+
+<main class="dg-container">
+    <section class="dg-page-intro">
+        <div>
+            <span class="dg-eyebrow"><i class="fas fa-star"></i> Афиша Астраханской области</span>
+            <h1>События, которые рядом</h1>
+            <p>Находите интересные встречи, выбирайте билеты и планируйте новые впечатления.</p>
+        </div>
+        <div class="dg-intro-art" aria-hidden="true"><i class="fas fa-calendar-days"></i></div>
+    </section>
+    <form class="dg-filters" method="get" th:action="@{/digest}">
+        <div class="dg-filters__title"><i class="fas fa-sliders"></i> Найти мероприятие</div>
+        <div class="dg-field">
+            <label for="q">Поиск</label>
+            <input class="dg-input" type="text" id="q" name="q" placeholder="Название, площадка или адрес"
+                   th:value="${filter.q}"/>
+        </div>
+        <div class="dg-field">
+            <label for="category">Категория</label>
+            <select class="dg-select" id="category" name="category">
+                <option value="">Все категории</option>
+                <option th:each="c : ${categories}" th:value="${c.name}" th:text="${c.label}"
+                        th:selected="${filter.category != null and filter.category == c.name}"></option>
+            </select>
+        </div>
+        <div class="dg-field dg-date-range">
+            <div>
+                <label for="from">С даты</label>
+                <input class="dg-input" type="date" id="from" name="from" th:value="${filter.from}"/>
+            </div>
+            <div>
+                <label for="to">По дату</label>
+                <input class="dg-input" type="date" id="to" name="to" th:value="${filter.to}"/>
+            </div>
+        </div>
+        <label class="dg-check">
+            <input type="checkbox" name="free" value="true" th:checked="${filter.free}"/> Только бесплатные
+        </label>
+        <div class="dg-flex dg-filters__actions">
+            <button type="submit" class="dg-btn dg-btn--primary"><i class="fas fa-filter"></i> Показать</button>
+            <a th:href="@{/digest}" class="dg-btn dg-btn--outline">Сбросить</a>
+        </div>
+    </form>
+
+    <div class="dg-section-head">
+        <h2>Ближайшие события</h2>
+        <span class="dg-count" th:text="${total} + ' найдено'">0 найдено</span>
+    </div>
+
+    <div class="dg-grid" th:if="${!events.isEmpty()}">
+        <article class="dg-card" th:each="e : ${events}"
+                 th:classappend="${e.priorityActive} ? ' dg-card--priority' : ''">
+            <div class="dg-card__cover">
+                <img th:if="${e.coverUrl != null and !e.coverUrl.isEmpty()}" th:src="${e.coverUrl}" alt=""/>
+                <i th:unless="${e.coverUrl != null and !e.coverUrl.isEmpty()}" class="fas fa-calendar-day"></i>
+                <div class="dg-card__badges">
+                    <span class="dg-badge"
+                          th:style="'background:' + ${e.categoryColor} + '1A;color:' + ${e.categoryColor}"
+                          th:text="${e.categoryLabel}">Категория</span>
+                    <span class="dg-badge dg-badge--priority" th:if="${e.priorityActive}">★ Приоритетное размещение</span>
+                    <span class="dg-badge dg-badge--danger" th:if="${e.remaining <= 0}">Мест нет</span>
+                    <span class="dg-badge dg-badge--warning"
+                          th:if="${e.remaining > 0 and e.remaining < 10}"
+                          th:text="'Осталось ' + ${e.remaining}">Осталось 5</span>
+                </div>
+            </div>
+            <div class="dg-card__body">
+                <h3 class="dg-card__title" th:text="${e.title}">Название</h3>
+                <div class="dg-card__priority" th:if="${e.priorityActive}">★ Приоритетное размещение</div>
+                <div class="dg-card__meta">
+                    <span><i class="fas fa-clock"></i>
+                        <span th:text="${@fmt.dateTime(e.startsAt)}">дата</span></span>
+                    <span><i class="fas fa-location-dot"></i>
+                        <span th:text="${e.venueName ?: 'Место уточняется'}">площадка</span></span>
+                    <span th:if="${e.venueAddress != null}"><i class="fas fa-map"></i>
+                        <span th:text="${e.venueAddress}">адрес</span></span>
+                </div>
+                <div class="dg-card__foot">
+                    <div>
+                        <span class="dg-price dg-price--free" th:if="${e.free}">Бесплатно</span>
+                        <span class="dg-price" th:unless="${e.free}"
+                              th:text="'от ' + ${@fmt.money(e.minPrice)}">от 500 ₽</span>
+                        <div class="dg-muted" th:if="${e.remaining >= 10}"
+                             th:text="'Осталось ' + ${e.remaining} + ' мест'">Осталось 20 мест</div>
+                    </div>
+                    <a class="dg-btn dg-btn--primary dg-btn--sm" th:href="@{'/digest/events/' + ${e.id}}">
+                        Подробнее <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="dg-empty" th:if="${events.isEmpty()}">
+        <i class="fas fa-calendar-xmark"></i>
+        <strong>Ничего не найдено</strong>
+        Попробуйте изменить фильтры или загляните позже — организаторы добавляют новые события.
+    </div>
+</main>
+
+<div th:replace="~{digest/fragments :: toasts}"></div>
+<script th:src="@{/digest/js/digest.js}"></script>
+</body>
+</html>

@@ -53,6 +53,29 @@
         .m-row .v { color: var(--text-main); font-weight: 600; text-align: right; word-break: break-word; }
         .m-about { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--text-body); background: #f4f9ff; border-radius: 14px; padding: 14px 16px; white-space: pre-wrap; word-break: break-word; }
         .m-about b { display: block; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--accent); }
+<<<<<<< Updated upstream
+=======
+    
+        .expert-btn {
+            width: 34px; height: 34px; border-radius: 50%; border: none; cursor: pointer; margin-right: 6px;
+            display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+            background: linear-gradient(135deg, #3d7bff, #1f5bff); color: #fff;
+            box-shadow: 0 6px 14px rgba(31,91,255,.32);
+        }
+        .expert-btn.is-on { background: linear-gradient(135deg, #2bb673, #1a9a5c); }
+        .expert-btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+        .expert-btn svg { width: 15px; height: 15px; fill: #fff; }
+        .expert-modal .modal-content { max-width: 440px; }
+        .expert-modal h3 { margin: 0 0 10px; font-size: 18px; color: #0b1f44; }
+        .expert-modal p { margin: 0 0 18px; color: #5a6b8c; font-size: 14px; line-height: 1.5; }
+        .expert-modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+        .expert-modal .btn-cancel { border: 1.5px solid #cfe0ff; background: #fff; color: #1f5bff; border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+        .expert-modal .btn-ok { border: none; background: linear-gradient(135deg, #3d7bff, #1f5bff); color: #fff; border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
+    
+        .spec-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .spec-actions .actions-row { display: flex; gap: 6px; justify-content: center; align-items: center; }
+        .expert-btn { margin: 0 auto; }
+>>>>>>> Stashed changes
     </style>
     <link rel="stylesheet" th:href="@{/admin-assets/css/theme.css}">
 </head>
@@ -121,7 +144,24 @@
                         <td><a class="link" th:if="${s.website != null and !s.website.isEmpty()}" th:href="${s.website}" target="_blank" rel="noopener">Перейти</a>
                             <span class="muted" th:unless="${s.website != null and !s.website.isEmpty()}">—</span></td>
                         <td class="muted" th:text="${s.verifiedAt != null ? #temporals.format(s.verifiedAt, 'dd.MM.yyyy') : '—'}">—</td>
+<<<<<<< Updated upstream
                         <td><button type="button" class="more-btn js-more">Подробнее</button></td>
+=======
+                        <td>
+                            <div class="spec-actions">
+                                <button type="button" class="expert-btn"
+                                        th:classappend="${s.expertVerified} ? ' is-on' : ''"
+                                        th:disabled="${s.markerId == null}"
+                                        th:attr="data-id=${s.markerId}, data-on=${s.expertVerified}, title=${s.markerId == null} ? 'Нет точки на карте' : (${s.expertVerified} ? 'Снять отметку' : 'Отметить проверку экспертом')"
+                                        onclick="openExpertModal(this)">
+                                    <svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
+                                </button>
+                                <div class="actions-row">
+                                    <button type="button" class="more-btn js-more">Подробнее</button>
+                                </div>
+                            </div>
+                        </td>
+>>>>>>> Stashed changes
                         <td style="display:none" class="js-about" th:text="${s.about}"></td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(specialists)}" class="empty-row"><td colspan="11">Одобренных специалистов пока нет</td></tr>
@@ -189,5 +229,69 @@
     modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('open'); });
 </script>
+<<<<<<< Updated upstream
+=======
+
+<div id="expertModal" class="modal expert-modal" style="display:none;">
+    <div class="modal-content">
+        <h3 id="expertModalTitle">Подтвердить проверку специалиста экспертом?</h3>
+        <p id="expertModalText"></p>
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" id="expertCancel">Отмена</button>
+            <button type="button" class="btn-ok" id="expertConfirm">Подтвердить</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('expertModal');
+    var pendingBtn = null, pendingOn = false;
+    function csrf() {
+        var m = document.querySelector('meta[name="_csrf"]');
+        var h = document.querySelector('meta[name="_csrf_header"]');
+        return { token: m ? m.content : '', header: h ? h.content : 'X-CSRF-TOKEN' };
+    }
+    window.openExpertModal = function (btn) {
+        if (btn.disabled) return;
+        pendingBtn = btn;
+        var isOn = btn.getAttribute('data-on') === 'true';
+        pendingOn = !isOn;
+        document.getElementById('expertModalTitle').textContent = isOn
+            ? 'Снять отметку экспертной проверки?'
+            : 'Подтвердить проверку специалиста экспертом?';
+        document.getElementById('expertModalText').textContent = isOn
+            ? 'Метка «Проверено командой экспертов» исчезнет из карточки на карте.'
+            : 'Вы подтверждаете, что документы специалиста проверены и он может получить статус «Проверено командой экспертов». Метка появится в карточке на карте.';
+        document.getElementById('expertConfirm').textContent = isOn ? 'Снять отметку' : 'Подтвердить';
+        modal.style.display = 'block';
+    };
+    document.getElementById('expertCancel').onclick = function () { modal.style.display = 'none'; pendingBtn = null; };
+    modal.addEventListener('click', function (e) { if (e.target === modal) { modal.style.display = 'none'; pendingBtn = null; } });
+    document.getElementById('expertConfirm').onclick = function () {
+        if (!pendingBtn) return;
+        var id = pendingBtn.getAttribute('data-id');
+        var c = csrf();
+        var body = new URLSearchParams();
+        body.set('id', id);
+        body.set('verified', pendingOn ? 'true' : 'false');
+        fetch('/admin/markers/expert-verified', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', [c.header]: c.token },
+            credentials: 'include',
+            body: body.toString()
+        }).then(function (r) {
+            if (!r.ok) throw new Error('Не удалось сохранить');
+            return r.json();
+        }).then(function (data) {
+            pendingBtn.setAttribute('data-on', data.expertVerified ? 'true' : 'false');
+            pendingBtn.classList.toggle('is-on', !!data.expertVerified);
+            modal.style.display = 'none';
+            pendingBtn = null;
+        }).catch(function (e) { alert(e.message || 'Ошибка'); });
+    };
+})();
+</script>
+
+>>>>>>> Stashed changes
 </body>
 </html>

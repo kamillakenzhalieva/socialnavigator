@@ -26,7 +26,11 @@ public class AdminSpecialistsController {
     private static final String SQL = """
             SELECT p.id, p.full_name, p.display_name, p.specialization, p.profession, p.experience_years,
                    p.contact_phone, p.contact_email, p.website, p.description, p.verified_at,
+<<<<<<< Updated upstream
                    m.image_url,
+=======
+                   m.id AS marker_id, m.image_url, COALESCE(m.expert_verified, false) AS expert_verified,
+>>>>>>> Stashed changes
                    (SELECT d.id FROM public.provider_documents d WHERE d.profile_id = p.id
                      ORDER BY (d.doc_type = 'DIPLOMA') DESC, d.uploaded_at DESC LIMIT 1) AS doc_id
             FROM public.provider_profiles p
@@ -53,6 +57,7 @@ public class AdminSpecialistsController {
         List<SpecialistRow> list = jdbc.query(SQL, (rs, i) -> {
             String full = rs.getString("full_name");
             String name = full != null && !full.isBlank() ? full : rs.getString("display_name");
+<<<<<<< Updated upstream
             Object docId = rs.getObject("doc_id");
             Object years = rs.getObject("experience_years");
             return new SpecialistRow(
@@ -62,6 +67,30 @@ public class AdminSpecialistsController {
                     rs.getString("description"), rs.getString("image_url"),
                     docId == null ? null : "/api/admin/verifications/documents/" + docId + "/file",
                     rs.getTimestamp("verified_at") == null ? null : rs.getTimestamp("verified_at").toLocalDateTime());
+=======
+            Long docId = rs.getObject("doc_id") != null ? rs.getLong("doc_id") : null;
+            String diploma = docId != null ? "/api/admin/verifications/documents/" + docId + "/file" : null;
+            Long markerId = rs.getObject("marker_id") != null ? rs.getLong("marker_id") : null;
+            boolean expert = rs.getBoolean("expert_verified");
+            Integer years = rs.getObject("experience_years") != null ? rs.getInt("experience_years") : null;
+            String exp = years != null ? years + " лет" : null;
+            return new SpecialistRow(
+                    rs.getLong("id"),
+                    markerId,
+                    name,
+                    rs.getString("specialization"),
+                    rs.getString("profession"),
+                    exp,
+                    rs.getString("contact_phone"),
+                    rs.getString("contact_email"),
+                    rs.getString("website"),
+                    rs.getString("description"),
+                    rs.getString("image_url"),
+                    diploma,
+                    rs.getTimestamp("verified_at") != null ? rs.getTimestamp("verified_at").toLocalDateTime() : null,
+                    expert
+            );
+>>>>>>> Stashed changes
         });
         model.addAttribute("specialists", list);
 

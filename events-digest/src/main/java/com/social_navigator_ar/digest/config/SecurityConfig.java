@@ -37,6 +37,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SharedSessionAuthFilter sharedSessionAuthFilter)
             throws Exception {
+<<<<<<< Updated upstream
+=======
+        CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // Через gateway основной сервис и дайджест находятся на одном origin.
+        // Используем общую cookie, которую основной сервис уже выставляет браузеру.
+        csrfRepository.setCookieName("XSRF-TOKEN");
+        csrfRepository.setCookiePath("/");
+>>>>>>> Stashed changes
         http
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
